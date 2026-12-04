@@ -3,6 +3,8 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FreelancerDashboardController;
 use App\Http\Controllers\FreelancerUpgradeController;
+use App\Http\Controllers\FreelancerProfilePreviewController;
+use App\Http\Controllers\FreelancerPublicProfileController;
 use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -117,6 +119,11 @@ Route::middleware('auth')->group(function () {
             // DASHBOARD FREELANCER
             // =================================
 
+            Route::get('/preview-profil', [
+                FreelancerProfilePreviewController::class,
+                'show',
+            ])->name('profile.preview');
+
             Route::get('/dashboard-profil', [
                 FreelancerDashboardController::class,
                 'index',
@@ -185,6 +192,22 @@ Route::middleware('auth')->group(function () {
                 'earnings',
             ])->name('earnings');
 
+            Route::get(
+                '/dashboard-profil/portofolio/{item}/status',
+                [FreelancerDashboardController::class, 'portfolioStatus']
+            )->name('dashboard.portfolio.status');
+
         });
 
 });
+
+// PROFIL FREELANCER PUBLIK
+Route::get('/freelancer/{handle}', [
+    FreelancerPublicProfileController::class,
+    'show',
+])
+->where(
+    'handle',
+    '(?!dashboard-profil$|preview-profil$|upgrade$|komisi-masuk$|pendapatan$)[A-Za-z0-9_]+'
+)
+->name('freelancer.public-profile');

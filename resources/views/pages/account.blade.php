@@ -161,7 +161,7 @@
                 href="{{ route('freelancer.dashboard') }}"
                 class="primary-button"
             >
-                Buka Dashboard Profil →
+                Buka Dashboard Freelancer →
             </a>
 
         </div>

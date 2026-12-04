@@ -45,6 +45,9 @@ class VisibilitySetting extends Model
 
     public function freelancerProfile(): BelongsTo
     {
-        return $this->belongsTo(FreelancerProfile::class);
+        return $this->belongsTo(
+            FreelancerProfile::class,
+            'freelancer_id'
+        );
     }
 }

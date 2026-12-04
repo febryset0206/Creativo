@@ -76,7 +76,7 @@
             href="{{ route('freelancer.dashboard') }}"
             class="primary-button"
         >
-            Lanjut ke Dashboard Profil →
+            Lanjut ke Dashboard Freelancer →
         </a>
 
     </section>

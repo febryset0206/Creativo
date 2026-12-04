@@ -765,6 +765,10 @@
             color: white;
         }
 
+        .mobile-header-only {
+            display: none;
+        }
+
         .notification-dot {
             width: 8px;
             height: 8px;
@@ -1084,6 +1088,10 @@
                 height: 39px;
             }
 
+            .mobile-header-only {
+                display: grid;
+            }
+
             .page-content {
                 padding: 20px 15px 100px;
             }
@@ -1375,7 +1383,15 @@
                             class="{{ request()->routeIs('freelancer.dashboard') ? 'active' : '' }}"
                         >
                             <span class="freelancer-mark"></span>
-                            Dashboard Profil
+                            Dashboard Freelancer
+                        </a>
+
+                        <a
+                            href="{{ route('freelancer.profile.preview') }}"
+                            class="{{ request()->routeIs('freelancer.profile.preview') ? 'active' : '' }}"
+                        >
+                            <span class="freelancer-mark"></span>
+                            Preview Profil
                         </a>
 
                         <a
@@ -1541,6 +1557,16 @@
                         <span class="notification-dot"></span>
                     @endif
 
+                </a>
+
+                <!-- SETTINGS: MOBILE ONLY -->
+                <a
+                    href="{{ route('account') }}"
+                    class="header-icon mobile-header-only"
+                    title="Pengaturan"
+                    aria-label="Pengaturan"
+                >
+                    @include('partials.icon', ['name' => 'settings'])
                 </a>
 
             </div>

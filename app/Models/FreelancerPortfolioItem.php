@@ -13,14 +13,26 @@ class FreelancerPortfolioItem extends Model
         'sub_category_id',
         'title',
         'description',
-        'image_path',
+
+        'media_path',
+        'media_type',
+        'original_filename',
+        'mime_type',
+        'file_size',
+
         'is_sensitive',
+        
+        'processing_status',
+        'processing_error',
+        'optimized_at',
     ];
 
     protected function casts(): array
     {
         return [
             'is_sensitive' => 'boolean',
+            'file_size' => 'integer',
+            'optimized_at' => 'datetime',
         ];
     }
 
