@@ -1,78 +1,94 @@
+@extends('layouts.app')
 
-@extends('layouts.guest')
-
-@section('title', 'Dashboard')
+@section('title', 'Beranda')
+@section('page-title', 'Beranda')
 
 @section('content')
 
-<main class="page-shell">
-    <section class="auth-card dashboard-card">
+@php
+    // Dashboard boleh dibuka guest, jadi jangan mengasumsikan user selalu ada.
+    $currentUser = auth()->user();
+@endphp
 
-        <div class="brand">
-            <div class="brand-mark">C</div>
+<section class="welcome-card">
 
-            <div>
-                <h1>Creativo</h1>
-                <p>Platform Komisi Kreator Indonesia</p>
-            </div>
-        </div>
+    <h1>
+        @if($currentUser)
+            Halo, {{ $currentUser->name ?? 'Kreator' }}!
+        @else
+            Selamat datang di Creativo!
+        @endif
+    </h1>
 
-        <h2>Selamat datang, {{ auth()->user()->name }}!</h2>
+    <p>
+        Temukan kreator, jelajahi karya, dan lihat berbagai
+        layanan kreatif yang tersedia di Creativo.
+        Kamu bisa melihat-lihat terlebih dahulu tanpa login.
+    </p>
 
-        <p style="color: var(--text-secondary); font-size: 13px;">
-            Kamu berhasil masuk ke akun Creativo.
-        </p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <a href="{{ route('explore') }}" class="primary-button">
+            @include('partials.icon', ['name' => 'compass', 'size' => 17])
+            Jelajahi Kreator
+        </a>
 
-        <div class="account-info">
+        @guest
+            <a href="{{ route('login') }}" class="primary-button">
+                Login / Daftar
+            </a>
+        @endguest
+    </div>
 
-            <div>
-                <strong>Nama:</strong>
-                {{ auth()->user()->name }}
-            </div>
+</section>
 
-            <div>
-                <strong>Handle:</strong>
-                @ {{ auth()->user()->handle }}
-            </div>
+<div style="margin-top:30px;margin-bottom:15px">
+    <h2 style="margin:0;font-size:17px;font-weight:800">
+        Jelajahi Kategori
+    </h2>
 
-            <div>
-                <strong>Email:</strong>
-                {{ auth()->user()->email }}
-            </div>
+    <p style="margin:7px 0 0;color:var(--text-secondary);font-size:12px">
+        Temukan karya kreatif berdasarkan bidangnya.
+    </p>
+</div>
 
-            <div>
-                <strong>Jenis Akun:</strong>
+<div class="category-grid">
 
-                <br>
+    @foreach($mainCategories as $mainCategory)
 
-                <span class="account-pill">
-                    {{ auth()->user()->account_type === 'freelancer'
-                        ? 'Freelancer'
-                        : 'Akun Normal' }}
-                </span>
-            </div>
+        <a
+            href="{{ route('explore', [
+                'category' => $mainCategory->slug
+            ]) }}"
+            class="category-card"
+            style="--category-color:{{ $mainCategory->color }}"
+        >
+            <strong>{{ $mainCategory->name }}</strong>
 
-            <div>
-                <strong>Role:</strong>
-                {{ auth()->user()->role }}
-            </div>
+            <span>
+                {{ $mainCategory->subCategories->count() }}
+                Subkategori
+            </span>
+        </a>
 
-            <div>
-                <strong>Mode:</strong>
-                {{ auth()->user()->active_mode }}
-            </div>
+    @endforeach
 
-        </div>
+</div>
 
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
+<div style="margin-top:27px" class="surface-card">
 
-            <button class="submit-button" type="submit">
-                Keluar dari Akun
-            </button>
-        </form>
+    <h2>Mulai dari sini</h2>
 
-    </section>
-</main>
+    <p>
+        Gunakan menu Jelajah untuk menemukan freelancer
+        dan melihat layanan yang tersedia.
+        @auth
+            Kamu juga bisa memantau pesanan melalui menu Pesanan Saya.
+        @else
+            Login diperlukan untuk memesan komisi, follow, recommend,
+            chat, dan mengakses pesanan.
+        @endauth
+    </p>
+
+</div>
 
 @endsection

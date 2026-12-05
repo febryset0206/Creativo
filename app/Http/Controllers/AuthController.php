@@ -129,7 +129,9 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard');
+        // Jika registrasi berasal dari aksi yang membutuhkan login,
+        // lanjutkan ke tujuan semula setelah akun berhasil dibuat.
+        return redirect()->intended(route('dashboard'));
     }
 
     // Membuat handle otomatis jika tidak diisi
@@ -167,6 +169,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->route('dashboard');
     }
 }

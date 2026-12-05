@@ -628,6 +628,34 @@
             transition: transform .28s var(--motion);
         }
 
+        .sidebar-login-button {
+            color: var(--text-primary);
+            cursor: pointer;
+            border-color: rgba(88, 101, 242, .38);
+            background: rgba(88, 101, 242, .12);
+            transition:
+                background .18s ease,
+                border-color .18s ease,
+                transform .18s ease;
+        }
+
+        .sidebar-login-button:hover {
+            background: rgba(88, 101, 242, .2);
+            border-color: rgba(88, 101, 242, .65);
+            transform: translateY(-1px);
+        }
+
+        .sidebar-login-icon {
+            width: 38px;
+            height: 38px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: var(--primary);
+            color: #fff;
+        }
+
         .sidebar-user-info {
             min-width: 0;
             flex: 1;
@@ -1105,7 +1133,7 @@
                 display: grid;
 
                 grid-template-columns: repeat(
-                    5,
+                    var(--mobile-nav-columns, 4),
                     minmax(0, 1fr)
                 );
 
@@ -1231,6 +1259,8 @@
     </style>
 
     @stack('styles')
+
+    @vite('resources/js/app.js')
 </head>
 
 <body>
@@ -1238,7 +1268,8 @@
 @php
     $user = auth()->user();
 
-    $isFreelancer = $user->account_type === 'freelancer';
+    // Layout dapat dipakai pengunjung tanpa akun.
+    $isFreelancer = $user?->account_type === 'freelancer';
 
     $isHome = request()->routeIs('dashboard');
     $isExplore = request()->routeIs('explore');
@@ -1248,7 +1279,7 @@
 
     $isFreelancerArea = request()->routeIs('freelancer.*');
 
-    $profilePreviewUrl = $isFreelancer && filled($user->handle)
+    $profilePreviewUrl = $isFreelancer && filled($user?->handle)
         ? route('freelancer.public-profile', ['handle' => $user->handle])
         : null;
 @endphp
@@ -1464,24 +1495,26 @@
                 </span>
             </a>
 
-            <a
-                href="{{ route('account') }}"
-                class="nav-link {{ $isAccount ? 'active' : '' }}"
-                title="Akun"
-                @if($isAccount) aria-current="page" @endif
-            >
-                <span class="nav-icon">
-                    @include('partials.icon', ['name' => 'user'])
-                </span>
+            @auth
+                <a
+                    href="{{ route('account') }}"
+                    class="nav-link {{ $isAccount ? 'active' : '' }}"
+                    title="Akun"
+                    @if($isAccount) aria-current="page" @endif
+                >
+                    <span class="nav-icon">
+                        @include('partials.icon', ['name' => 'user'])
+                    </span>
 
-                <span class="nav-label">
-                    Akun
-                </span>
-            </a>
+                    <span class="nav-label">
+                        Akun
+                    </span>
+                </a>
+            @endauth
 
             <!-- UPGRADE -->
 
-            @if(!$isFreelancer)
+            @if($user && !$isFreelancer)
 
                 <div class="sidebar-upgrade-card">
 
@@ -1507,50 +1540,72 @@
 
         </div>
 
-        <!-- USER PROFILE: klik untuk membuka halaman Akun -->
+        <!-- PROFIL PENGGUNA / LOGIN GUEST -->
 
-        @if($isFreelancer && $profilePreviewUrl)
+        @if($user)
+
+            @if($isFreelancer && $profilePreviewUrl)
+
+                <a
+                    href="{{ $profilePreviewUrl }}"
+                    class="sidebar-user"
+                    aria-label="Buka preview profil freelancer"
+                >
+
+            @else
+
+                <div
+                    class="sidebar-user"
+                    aria-label="Informasi akun"
+                >
+
+            @endif
+
+                <div class="avatar-placeholder">
+                    {{ strtoupper(substr($user->name, 0, 1)) }}
+                </div>
+
+                <div class="sidebar-user-info">
+
+                    <div class="sidebar-user-name">
+                        {{ $user->name }}
+                    </div>
+
+                    <div class="sidebar-user-handle">
+                        @ {{ $user->handle ?? $user->name }}
+                        ·
+                        {{ $isFreelancer ? 'Freelancer' : 'Akun Normal' }}
+                    </div>
+
+                </div>
+
+            @if($isFreelancer && $profilePreviewUrl)
+
+                </a>
+
+            @else
+
+                </div>
+
+            @endif
+
+        @else
 
             <a
-                href="{{ $profilePreviewUrl }}"
-                class="sidebar-user"
-                aria-label="Buka preview profil freelancer"
+                href="{{ route('login') }}"
+                class="sidebar-user sidebar-login-button"
+                aria-label="Login ke Creativo"
+                title="Login"
             >
+                <span class="sidebar-login-icon">
+                    @include('partials.icon', ['name' => 'user', 'size' => 18])
+                </span>
 
-        @else
-
-            <div
-                class="sidebar-user"
-                aria-label="Informasi akun"
-            >
-
-        @endif
-
-            <div class="avatar-placeholder">
-                {{ strtoupper(substr($user->name, 0, 1)) }}
-            </div>
-
-            <div class="sidebar-user-info">
-
-                <div class="sidebar-user-name">
-                    {{ $user->name }}
-                </div>
-
-                <div class="sidebar-user-handle">
-                    @ {{ $user->handle ?? $user->name }}
-                    ·
-                    {{ $isFreelancer ? 'Freelancer' : 'Akun Normal' }}
-                </div>
-
-            </div>
-
-        @if($isFreelancer && $profilePreviewUrl)
-
+                <span class="sidebar-user-info">
+                    <span class="sidebar-user-name">Login</span>
+                    <span class="sidebar-user-handle">Masuk atau buat akun</span>
+                </span>
             </a>
-
-        @else
-
-            </div>
 
         @endif
 
@@ -1644,6 +1699,7 @@
 <nav
     class="mobile-bottom-nav"
     aria-label="Navigasi bawah"
+    style="--mobile-nav-columns: {{ ($isFreelancer && $profilePreviewUrl) ? 5 : 4 }};"
 >
 
     <a

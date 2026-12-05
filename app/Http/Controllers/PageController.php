@@ -43,7 +43,7 @@ class PageController extends Controller
         $this->requireFreelancer();
 
         return view('pages.placeholder', [
-            'title' => 'Dashboard Profil',
+            'title' => 'Dashboard Freelancer',
             'description' => 'Kelola profil, layanan, portofolio, dan informasi freelancer.',
         ]);
     }
@@ -60,10 +60,7 @@ class PageController extends Controller
 
     public function chat(): View
     {
-        return view('pages.placeholder', [
-            'title' => 'Chat',
-            'description' => 'Percakapan antara klien dan kreator akan ditampilkan di sini.',
-        ]);
+        return view('pages.chat');
     }
 
     public function notifications(): View

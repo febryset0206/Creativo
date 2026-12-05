@@ -1,20 +1,18 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\FreelancerDashboardController;
 use App\Http\Controllers\FreelancerProfileInteractionController;
 use App\Http\Controllers\FreelancerProfilePreviewController;
 use App\Http\Controllers\FreelancerPublicProfileController;
 use App\Http\Controllers\FreelancerUpgradeController;
 use App\Http\Controllers\PageController;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 // HALAMAN UTAMA
 Route::get('/', function () {
-    return Auth::check()
-        ? redirect()->route('dashboard')
-        : redirect()->route('login');
+    return redirect()->route('dashboard');
 })->name('home');
 
 // LOGIN & REGISTRASI
@@ -34,18 +32,20 @@ Route::middleware('guest')->group(function () {
         ->name('register.store');
 });
 
-// SEMUA PENGGUNA LOGIN
+// HALAMAN YANG BOLEH DILIHAT TANPA LOGIN
+// Guest boleh membuka Beranda dan Jelajah untuk melihat-lihat Creativo.
+Route::get('/dashboard', [PageController::class, 'dashboard'])
+    ->name('dashboard');
+
+Route::get('/jelajah', [PageController::class, 'explore'])
+    ->name('explore');
+
+// HALAMAN DAN AKSI YANG WAJIB LOGIN
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
-    // MENU UTAMA
-    Route::get('/dashboard', [PageController::class, 'dashboard'])
-        ->name('dashboard');
-
-    Route::get('/jelajah', [PageController::class, 'explore'])
-        ->name('explore');
-
+    // MENU AKUN
     Route::get('/pesanan-saya', [PageController::class, 'orders'])
         ->name('orders');
 
@@ -57,6 +57,69 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/akun', [PageController::class, 'account'])
         ->name('account');
+
+    // CHAT BACKEND DAN ENTRY POINT DARI PROFIL PUBLIK
+    Route::prefix('chat')
+        ->name('chat.')
+        ->group(function () {
+            Route::get('/conversations', [ChatController::class, 'conversations'])
+                ->name('conversations');
+
+            // GET entry point from public freelancer profiles.
+            // Guests are redirected to login; after login Laravel returns them here.
+            Route::get('/start/freelancer/{freelancer}', [ChatController::class, 'openFreelancer'])
+                ->whereNumber('freelancer')
+                ->name('open-freelancer');
+
+            Route::post('/start', [ChatController::class, 'start'])
+                ->middleware('throttle:10,1')
+                ->name('start');
+
+            Route::get('/conversations/{conversation}/messages', [ChatController::class, 'messages'])
+                ->whereNumber('conversation')
+                ->name('messages');
+
+            Route::post('/conversations/{conversation}/messages', [ChatController::class, 'send'])
+                ->whereNumber('conversation')
+                ->middleware('throttle:30,1')
+                ->name('messages.send');
+
+            Route::post('/users/{targetUser}/block', [ChatController::class, 'block'])
+                ->whereNumber('targetUser')
+                ->middleware('throttle:20,1')
+                ->name('users.block');
+
+            Route::delete('/users/{targetUser}/block', [ChatController::class, 'unblock'])
+                ->whereNumber('targetUser')
+                ->name('users.unblock');
+
+            Route::post('/conversations/{conversation}/report', [ChatController::class, 'report'])
+                ->whereNumber('conversation')
+                ->middleware('throttle:5,1')
+                ->name('conversations.report');
+            // EDIT SATU PESAN
+            Route::patch('/conversations/{conversation}/messages/{message}', [ChatController::class, 'updateMessage'])
+                ->whereNumber('conversation')
+                ->whereNumber('message')
+                ->middleware('throttle:30,1')
+                ->name('messages.update');
+
+            // HAPUS SATU PESAN
+            Route::delete('/conversations/{conversation}/messages/{message}', [ChatController::class, 'destroyMessage'])
+                ->whereNumber('conversation')
+                ->whereNumber('message')
+                ->middleware('throttle:30,1')
+                ->name('messages.destroy');
+
+            // PREVIEW / DOWNLOAD ATTACHMENT
+            Route::get('/conversations/{conversation}/messages/{message}/attachment', [ChatController::class, 'attachment'])
+                ->whereNumber('conversation')
+                ->whereNumber('message')
+                ->name('messages.attachment');
+            Route::delete('/conversations/{conversation}', [ChatController::class, 'destroy'])
+                ->whereNumber('conversation')
+                ->name('conversations.destroy');
+        });
 
     // AREA FREELANCER (HALAMAN YANG WAJIB LOGIN)
     Route::prefix('freelancer')

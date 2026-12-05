@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Beranda')
@@ -6,22 +5,39 @@
 
 @section('content')
 
+@php
+    // Dashboard boleh dibuka guest, jadi jangan mengasumsikan user selalu ada.
+    $currentUser = auth()->user();
+@endphp
+
 <section class="welcome-card">
 
     <h1>
-        Halo, {{ auth()->user()->name }}!
+        @if($currentUser)
+            Halo, {{ $currentUser->name ?? 'Kreator' }}!
+        @else
+            Selamat datang di Creativo!
+        @endif
     </h1>
 
     <p>
-        Selamat datang di Creativo. Temukan kreator,
-        jelajahi karya, dan mulai perjalanan kreatifmu
-        bersama komunitas kami.
+        Temukan kreator, jelajahi karya, dan lihat berbagai
+        layanan kreatif yang tersedia di Creativo.
+        Kamu bisa melihat-lihat terlebih dahulu tanpa login.
     </p>
 
-    <a href="{{ route('explore') }}" class="primary-button">
-        @include('partials.icon', ['name' => 'compass', 'size' => 17])
-        Jelajahi Kreator
-    </a>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <a href="{{ route('explore') }}" class="primary-button">
+            @include('partials.icon', ['name' => 'compass', 'size' => 17])
+            Jelajahi Kreator
+        </a>
+
+        @guest
+            <a href="{{ route('login') }}" class="primary-button">
+                Login / Daftar
+            </a>
+        @endguest
+    </div>
 
 </section>
 
@@ -64,8 +80,13 @@
 
     <p>
         Gunakan menu Jelajah untuk menemukan freelancer
-        dan melihat layanan yang tersedia. Kamu juga
-        bisa memantau pesanan melalui menu Pesanan Saya.
+        dan melihat layanan yang tersedia.
+        @auth
+            Kamu juga bisa memantau pesanan melalui menu Pesanan Saya.
+        @else
+            Login diperlukan untuk memesan komisi, follow, recommend,
+            chat, dan mengakses pesanan.
+        @endauth
     </p>
 
 </div>

@@ -1,0 +1,19 @@
+{
+	servers {
+		trusted_proxies static 127.0.0.1/32 ::1/128
+	}
+}
+
+:8888 {
+	bind 127.0.0.1
+
+	@reverb path /app/* /apps/*
+
+	handle @reverb {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:8000
+	}
+}

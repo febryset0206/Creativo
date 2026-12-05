@@ -116,6 +116,14 @@
     .fpv-empty{padding:32px 18px;border:1px dashed var(--border);border-radius:14px;background:var(--bg-surface);color:var(--text-muted);font-size:11px;line-height:1.7;text-align:center}
     @media(max-width:900px){.fpv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:650px){.fpv-banner{height:150px}.fpv-hero-body{padding:0 14px 17px}.fpv-identity-row{margin-top:-35px;align-items:flex-start}.fpv-identity-actions{width:100%;justify-content:flex-end;margin-top:10px}.fpv-avatar{width:76px;height:76px;font-size:24px}.fpv-name{font-size:19px}.fpv-name-wrap{padding-bottom:3px}.fpv-grid,.fpv-price-grid,.fpv-info-grid{grid-template-columns:1fr}.fpv-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.fpv-stat{padding:11px}.fpv-stat strong{font-size:16px}.fpv-toolbar{align-items:stretch}.fpv-toolbar>.fpv-button{width:100%}}
+    .fpv-social-btn.chat {
+        background: var(--primary);
+        color: #fff;
+    }
+
+    .fpv-social-btn.chat:hover {
+        background: var(--primary-hover);
+    }
 </style>
 @endpush
 
@@ -184,6 +192,27 @@
                 </div>
 
                 <div class="fpv-identity-actions fpv-social-actions" aria-label="Aksi dan rekomendasi profil">
+                    @if(!$isOwner)
+                        <a
+                            href="{{ route('chat.open-freelancer', ['freelancer' => $profile->id]) }}"
+                            class="fpv-social-btn chat"
+                            aria-label="Chat dengan {{ $user->name }}"
+                        >
+                            <svg viewBox="0 0 24 24" width="16" height="16"
+                                fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8
+                                    8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0
+                                    0 1-3.8-.9L3 21l1.9-5.7a8.4
+                                    8.4 0 0 1-.9-3.8 8.5 8.5 0 0
+                                    1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5
+                                    a8.5 8.5 0 0 1 8 8v.5z"></path>
+                            </svg>
+                            Chat
+                        </a>
+                    @endif
+
                     @if(!$isOwner)
                         @auth
                             <form method="POST" action="{{ route('freelancer.public-profile.follow', ['handle' => $user->handle]) }}" class="fpv-action-form" data-social-form="follow">
