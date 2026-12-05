@@ -12,21 +12,24 @@ use Illuminate\Support\Str;
 class FreelancerPublicProfileController extends Controller
 {
     /**
-     * Menampilkan profil Freelancer yang sudah dipublikasikan.
-     * Route ini dapat diakses pengunjung tanpa login.
+     * Satu URL kanonis untuk pemilik dan pengunjung: /freelancer/{handle}.
+     * Pemilik boleh melihat drafnya sendiri; pengunjung hanya boleh melihat
+     * profil yang sudah dipublikasikan.
      */
     public function show(Request $request, string $handle): View
     {
         $user = User::query()
-            ->where('handle', strtolower(trim($handle)))
+            ->where('handle', Str::lower(trim($handle)))
             ->where('account_type', 'freelancer')
             ->firstOrFail();
 
         $profile = $user->freelancerProfile()->firstOrFail();
 
-        // Profil yang belum dipublikasikan hanya dapat dilihat pemiliknya
-        // melalui halaman Preview Profil yang memerlukan autentikasi.
-        abort_unless($profile->is_published, 404);
+        $viewerId = $request->user()?->id;
+        $isOwner = $viewerId !== null && (int) $viewerId === (int) $user->id;
+
+        // Jangan bocorkan profil draf kepada akun lain atau guest.
+        abort_unless($profile->is_published || $isOwner, 404);
 
         $profile->load([
             'user',
@@ -42,18 +45,8 @@ class FreelancerPublicProfileController extends Controller
         ]);
 
         $profilePairs = DB::table('profile_categories')
-            ->join(
-                'main_categories',
-                'profile_categories.main_category_id',
-                '=',
-                'main_categories.id'
-            )
-            ->join(
-                'sub_categories',
-                'profile_categories.sub_category_id',
-                '=',
-                'sub_categories.id'
-            )
+            ->join('main_categories', 'profile_categories.main_category_id', '=', 'main_categories.id')
+            ->join('sub_categories', 'profile_categories.sub_category_id', '=', 'sub_categories.id')
             ->where('profile_categories.freelancer_id', $profile->id)
             ->select([
                 'main_categories.id as main_category_id',
@@ -69,41 +62,56 @@ class FreelancerPublicProfileController extends Controller
         $visibilitySettings = $profile->visibilitySettings;
         $commissionSettings = $profile->commissionSettings;
 
-        // Ikuti pengaturan privasi pemilik profil.
-        // Jika record pengaturan belum tersedia, gunakan nilai default tabel.
-        $showPricing = (bool) ($visibilitySettings?->show_pricing ?? true);
-        $showOpenStatus = (bool) ($visibilitySettings?->show_open_status ?? true);
-        $showWorkStatus = (bool) ($visibilitySettings?->show_work_status ?? true);
+        // Pemilik melihat seluruh detail profilnya. Pengunjung mengikuti privasi.
+        $showPricing = $isOwner || (bool) ($visibilitySettings?->show_pricing ?? true);
+        $showOpenStatus = $isOwner || (bool) ($visibilitySettings?->show_open_status ?? true);
+        $showWorkStatus = $isOwner || (bool) ($visibilitySettings?->show_work_status ?? true);
 
-        // Jangan tampilkan media yang masih diproses atau gagal diproses
-        // pada halaman publik. Media lama dengan status null tetap ditampilkan.
-        $portfolioItems = $profile->portfolio
-            ->filter(fn ($item) => in_array($item->processing_status, [null, 'ready'], true))
-            ->values();
+        $portfolioItems = $profile->portfolio;
+        if (!$isOwner) {
+            $portfolioItems = $portfolioItems
+                ->filter(fn ($item) => in_array($item->processing_status, [null, 'ready'], true))
+                ->values();
+        }
 
         $activeTab = $request->query('tab', 'portfolio');
-
         if (!in_array($activeTab, ['portfolio', 'pricing', 'commission', 'about'], true)) {
             $activeTab = 'portfolio';
         }
-
-        // Jika Pricing disembunyikan, jangan izinkan tab tersebut dibuka langsung lewat URL.
         if (!$showPricing && $activeTab === 'pricing') {
             $activeTab = 'portfolio';
         }
 
-        $assetUrl = static function ($path): ?string {
+        $isFollowing = false;
+        $isRecommended = false;
+        if ($viewerId !== null && !$isOwner) {
+            $isFollowing = DB::table('freelancer_follows')
+                ->where('freelancer_id', $profile->id)
+                ->where('user_id', $viewerId)
+                ->exists();
+
+            $isRecommended = DB::table('freelancer_recommendations')
+                ->where('freelancer_id', $profile->id)
+                ->where('user_id', $viewerId)
+                ->exists();
+        }
+
+        // Jumlah rekomendasi selalu dibaca, termasuk saat profil dilihat pemiliknya.
+        $recommendCount = DB::table('freelancer_recommendations')
+            ->where('freelancer_id', $profile->id)
+            ->count();
+
+        $assetUrl = static function ($path) use ($request): ?string {
             if (!is_string($path) || trim($path) === '') {
                 return null;
             }
 
             $path = trim($path);
-
             if (Str::startsWith($path, ['http://', 'https://'])) {
                 return $path;
             }
-
-            return Storage::disk('public')->url($path);
+            
+            return $request->getSchemeAndHttpHost().'/storage/'.ltrim($path, '/');
         };
 
         return view('pages.freelancer-profile-preview', [
@@ -117,7 +125,11 @@ class FreelancerPublicProfileController extends Controller
             'showWorkStatus' => $showWorkStatus,
             'activeTab' => $activeTab,
             'assetUrl' => $assetUrl,
-            'isPublicProfile' => true,
+            'isPublicProfile' => !$isOwner,
+            'isOwner' => $isOwner,
+            'isFollowing' => $isFollowing,
+            'isRecommended' => $isRecommended,
+            'recommendCount' => $recommendCount,
         ]);
     }
 }

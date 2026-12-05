@@ -1143,6 +1143,37 @@
                 color: #818cff;
             }
 
+            .mobile-profile-avatar {
+                width: 27px;
+                height: 27px;
+
+                display: grid;
+                place-items: center;
+
+                border-radius: 50%;
+
+                background: linear-gradient(
+                    135deg,
+                    #5865f2,
+                    #a855f7
+                );
+
+                color: white;
+                font-size: 10px;
+                font-weight: 800;
+
+                border: 2px solid transparent;
+
+                transition:
+                    transform .2s ease,
+                    border-color .2s ease;
+            }
+
+            .mobile-profile-link.active .mobile-profile-avatar {
+                border-color: #818cff;
+                transform: scale(1.08);
+            }
+
             .mobile-nav-link svg {
                 width: 20px;
                 height: 20px;
@@ -1216,6 +1247,10 @@
     $isAccount = request()->routeIs('account');
 
     $isFreelancerArea = request()->routeIs('freelancer.*');
+
+    $profilePreviewUrl = $isFreelancer && filled($user->handle)
+        ? route('freelancer.public-profile', ['handle' => $user->handle])
+        : null;
 @endphp
 
 <div class="app-shell">
@@ -1387,7 +1422,7 @@
                         </a>
 
                         <a
-                            href="{{ route('freelancer.profile.preview') }}"
+                            href="{{ route('freelancer.public-profile', ['handle' => auth()->user()->handle]) }}"
                             class="{{ request()->routeIs('freelancer.profile.preview') ? 'active' : '' }}"
                         >
                             <span class="freelancer-mark"></span>
@@ -1474,11 +1509,22 @@
 
         <!-- USER PROFILE: klik untuk membuka halaman Akun -->
 
-        <a
-            href="{{ route('account') }}"
-            class="sidebar-user"
-            aria-label="Buka profil akun"
-        >
+        @if($isFreelancer && $profilePreviewUrl)
+
+            <a
+                href="{{ $profilePreviewUrl }}"
+                class="sidebar-user"
+                aria-label="Buka preview profil freelancer"
+            >
+
+        @else
+
+            <div
+                class="sidebar-user"
+                aria-label="Informasi akun"
+            >
+
+        @endif
 
             <div class="avatar-placeholder">
                 {{ strtoupper(substr($user->name, 0, 1)) }}
@@ -1498,7 +1544,15 @@
 
             </div>
 
-        </a>
+        @if($isFreelancer && $profilePreviewUrl)
+
+            </a>
+
+        @else
+
+            </div>
+
+        @endif
 
     </aside>
 
@@ -1628,14 +1682,24 @@
         <span>Chat</span>
     </a>
 
-    <a
-        href="{{ route('account') }}"
-        class="mobile-nav-link {{ $isAccount ? 'active' : '' }}"
-        @if($isAccount) aria-current="page" @endif
-    >
-        @include('partials.icon', ['name' => 'user'])
-        <span>Profil</span>
-    </a>
+    @if($isFreelancer && $profilePreviewUrl)
+
+        <a
+            href="{{ $profilePreviewUrl }}"
+            class="mobile-nav-link mobile-profile-link"
+            aria-label="Buka preview profil"
+            title="Preview Profil"
+        >
+
+            <span class="mobile-profile-avatar">
+                {{ strtoupper(substr($user->name, 0, 1)) }}
+            </span>
+
+            <span>Profil</span>
+
+        </a>
+
+    @endif
 
 </nav>
 

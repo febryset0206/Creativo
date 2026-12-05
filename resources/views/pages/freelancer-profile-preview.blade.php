@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', ($isPublicProfile ?? false) ? 'Profil Freelancer' : 'Preview Profil Freelancer')
-@section('page-title', ($isPublicProfile ?? false) ? 'Profil Freelancer' : 'Preview Profil Freelancer')
+@section('title', 'Profil Freelancer')
+@section('page-title', 'Profil Freelancer')
 
 @push('styles')
 <style>
@@ -27,6 +27,38 @@
     .fpv-handle{margin:4px 0 0;color:var(--text-muted);font-size:12px}
     .fpv-verified{padding:4px 8px;border:1px solid rgba(88,101,242,.35);border-radius:20px;background:rgba(88,101,242,.12);color:#9ba5ff;font-size:10px;font-weight:800}
     .fpv-identity-actions{display:flex;align-items:center;flex-shrink:0}
+    .fpv-social-actions{gap:8px;flex-wrap:wrap}
+    .fpv-recommend-total{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 14px;border:1px solid rgba(120,86,255,.38);border-radius:999px;background:rgba(120,86,255,.13);color:#c4b5fd;font-size:12px;font-weight:850;white-space:nowrap}.fpv-recommend-total strong{display:inline-grid;min-width:24px;min-height:24px;place-items:center;padding:0 7px;border-radius:999px;background:rgba(120,86,255,.24);color:#fff;font-size:11px;font-variant-numeric:tabular-nums}
+    .fpv-action-form{margin:0}
+    .fpv-social-btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 15px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;transition:background .15s,opacity .15s}
+    .fpv-social-btn:focus-visible{outline:3px solid rgba(88,101,242,.35);outline-offset:2px}
+    .fpv-social-btn.follow{background:var(--action-accent,var(--primary));color:#fff}
+    .fpv-social-btn.follow:hover{opacity:.9}
+    .fpv-social-btn.follow.active{background:var(--bg-raised);border-color:var(--border-strong,var(--border));color:var(--text-primary)}
+    .fpv-social-btn.recommend{background:var(--action-tonal-bg,var(--bg-raised));color:var(--text-primary)}
+    .fpv-social-btn.recommend:hover{background:var(--bg-selected,var(--bg-raised))}
+    .fpv-social-btn.recommend.active{background:#7856FF;color:#fff}
+    .fpv-social-count{display:inline-grid;min-width:25px;min-height:25px;place-items:center;padding:0 7px;border-radius:20px;background:rgba(0,0,0,.18);font-size:10px;font-variant-numeric:tabular-nums}
+    .fpv-social-btn{cursor:pointer;transform:translateZ(0)}
+    .fpv-recommend-total{cursor:default}
+    .fpv-social-btn:disabled{opacity:.68;cursor:wait}
+    .fpv-social-btn.is-updating{pointer-events:none}
+    .fpv-social-btn.is-pop{animation:fpv-button-pop .38s cubic-bezier(.2,.85,.25,1.35)}
+    .fpv-social-count.is-pop{animation:fpv-count-pop .42s cubic-bezier(.2,.85,.25,1.45)}
+    @keyframes fpv-button-pop{0%{transform:scale(1)}45%{transform:scale(1.075)}100%{transform:scale(1)}}
+    @keyframes fpv-count-pop{0%{transform:scale(.75);opacity:.5}55%{transform:scale(1.22)}100%{transform:scale(1);opacity:1}}
+    /* Single floating notification: centered at the top, clear of the page edges. */
+    .fpv-toast-host{position:fixed;z-index:99999;top:calc(env(safe-area-inset-top,0px) + 24px);left:50%;width:min(420px,calc(100vw - 32px));transform:translateX(-50%);pointer-events:none}
+    .fpv-toast{display:flex;align-items:center;gap:11px;padding:13px 16px;border:1px solid rgba(99,102,241,.35);border-radius:14px;background:rgba(27,27,36,.96);box-shadow:0 16px 45px rgba(0,0,0,.32);color:#f8fafc;font-size:12px;font-weight:700;line-height:1.5;backdrop-filter:blur(16px);opacity:0;transform:translate3d(0,-16px,0) scale(.97);transition:opacity .24s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
+    .fpv-toast.is-visible{opacity:1;transform:translate3d(0,0,0) scale(1)}
+    .fpv-toast.is-leaving{opacity:0;transform:translate3d(0,-12px,0) scale(.97)}
+    .fpv-toast-icon{width:28px;height:28px;display:grid;place-items:center;flex:0 0 28px;border-radius:50%;background:rgba(99,102,241,.2);color:#c4b5fd;font-size:15px}
+    .fpv-toast.error{border-color:rgba(239,68,68,.4)}.fpv-toast.error .fpv-toast-icon{background:rgba(239,68,68,.16);color:#fca5a5}
+    @media(max-width:650px){.fpv-toast-host{top:calc(env(safe-area-inset-top,0px) + 14px);width:calc(100vw - 28px)}.fpv-identity-actions{justify-content:flex-start}}
+    @media(prefers-reduced-motion:reduce){.fpv-social-btn,.fpv-toast{animation:none!important;transition:none!important}}
+    .fpv-feedback{padding:11px 14px;margin-bottom:14px;border:1px solid var(--border);border-radius:11px;background:var(--bg-surface);color:var(--text-primary);font-size:12px;line-height:1.6}
+    .fpv-feedback.success{border-color:rgba(35,165,90,.3);background:rgba(35,165,90,.08)}
+    .fpv-feedback.error{border-color:rgba(242,63,66,.3);background:rgba(242,63,66,.08)}
     .fpv-bio{max-width:850px;margin:14px 0;color:var(--text-secondary);font-size:13px;line-height:1.8;white-space:normal}
     .fpv-category-list,.fpv-status-list,.fpv-tag-list{display:flex;flex-wrap:wrap;gap:8px}
     .fpv-category{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;padding:7px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg-raised);font-size:10px;line-height:1.5}
@@ -101,35 +133,24 @@
         'hiatus' => 'Hiatus',
     ];
 
-    $isPublicProfile = $isPublicProfile ?? false;
-    $tabUrl = $isPublicProfile
-        ? fn ($tab) => route('freelancer.public-profile', ['handle' => $user->handle, 'tab' => $tab])
-        : fn ($tab) => route('freelancer.profile.preview', ['tab' => $tab]);
+    // Pemilik dan pengunjung menggunakan URL profil yang sama: /freelancer/{handle}.
+    $isOwner = (bool) ($isOwner ?? false);
+    $isPublicProfile = !$isOwner;
+    $tabUrl = fn ($tab) => route('freelancer.public-profile', [
+        'handle' => $user->handle,
+        'tab' => $tab,
+    ]);
 @endphp
 
 <div class="fpv-wrap">
-    @unless($isPublicProfile)
+
+    @if($isOwner)
         <div class="fpv-toolbar">
             <a href="{{ route('freelancer.dashboard') }}" class="fpv-button">
                 ← Dashboard Freelancer
             </a>
-
-            @if($profile->is_published)
-                <a
-                    href="{{ route('freelancer.public-profile', ['handle' => $user->handle]) }}"
-                    class="fpv-button primary"
-                    target="_blank"
-                    rel="noopener"
-                >
-                    Buka Profil Publik ↗
-                </a>
-            @else
-                <span class="fpv-button" style="opacity:.7;cursor:default">
-                    Profil belum dipublikasikan
-                </span>
-            @endif
         </div>
-    @endunless
+    @endif
 
     <section class="fpv-hero">
         <div class="fpv-banner">
@@ -162,13 +183,42 @@
                     </div>
                 </div>
 
-                @unless($isPublicProfile)
-                    <div class="fpv-identity-actions">
-                        <a href="{{ route('freelancer.dashboard', ['tab' => 'profile']) }}" class="fpv-button primary">
-                            Edit Profil
+                <div class="fpv-identity-actions fpv-social-actions" aria-label="Aksi dan rekomendasi profil">
+                    @if(!$isOwner)
+                        @auth
+                            <form method="POST" action="{{ route('freelancer.public-profile.follow', ['handle' => $user->handle]) }}" class="fpv-action-form" data-social-form="follow">
+                                @csrf
+                                <input type="hidden" name="tab" value="{{ $activeTab }}">
+                                <button type="submit" class="fpv-social-btn follow {{ ($isFollowing ?? false) ? 'active' : '' }}" aria-pressed="{{ ($isFollowing ?? false) ? 'true' : 'false' }}" data-social-button="follow">
+                                    <span data-social-label>{{ ($isFollowing ?? false) ? '✓ Mengikuti' : '+ Follow' }}</span>
+                                </button>
+                            </form>
+                        @else
+                            <a href="{{ route('login') }}" class="fpv-social-btn follow">+ Follow</a>
+                        @endauth
+                    @endif
+
+                    @if($isOwner)
+                        <span class="fpv-social-btn recommend active fpv-recommend-total" aria-label="Total rekomendasi publik" title="Total rekomendasi publik">
+                            <span aria-hidden="true">✦</span> Recommend <strong class="fpv-social-count" data-recommend-count>{{ number_format($recommendCount ?? 0, 0, ',', '.') }}</strong>
+                        </span>
+                    @elseif(auth()->check())
+                        <form method="POST" action="{{ route('freelancer.public-profile.recommend', ['handle' => $user->handle]) }}" class="fpv-action-form" data-social-form="recommend">
+                            @csrf
+                            <input type="hidden" name="tab" value="{{ $activeTab }}">
+                            <button type="submit" class="fpv-social-btn recommend {{ ($isRecommended ?? false) ? 'active' : '' }}" aria-pressed="{{ ($isRecommended ?? false) ? 'true' : 'false' }}" data-social-button="recommend">
+                                <span aria-hidden="true">✦</span>
+                                <span data-social-label>{{ ($isRecommended ?? false) ? 'Direkomendasikan' : 'Recommend' }}</span>
+                                <strong class="fpv-social-count" data-recommend-count>{{ number_format($recommendCount ?? 0, 0, ',', '.') }}</strong>
+                            </button>
+                        </form>
+                    @else
+                        <a href="{{ route('login') }}" class="fpv-social-btn recommend">
+                            <span aria-hidden="true">✦</span> Recommend
+                            <strong class="fpv-social-count" data-recommend-count>{{ number_format($recommendCount ?? 0, 0, ',', '.') }}</strong>
                         </a>
-                    </div>
-                @endunless
+                    @endif
+                </div>
             </div>
 
             <p class="fpv-bio">{{ $profile->bio ?: 'Belum ada bio singkat.' }}</p>
@@ -433,3 +483,118 @@
     </section>
 </div>
 @endsection
+
+<div class="fpv-toast-host" aria-live="polite" aria-atomic="true">
+    <div class="fpv-toast" id="fpv-social-toast" role="status">
+        <span class="fpv-toast-icon" id="fpv-social-toast-icon">✓</span>
+        <span id="fpv-social-toast-message"></span>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+(() => {
+    const root = document.querySelector('.fpv-wrap');
+    if (!root || root.dataset.socialReady === '1') return;
+    root.dataset.socialReady = '1';
+
+    const toast = document.getElementById('fpv-social-toast');
+    const toastMessage = document.getElementById('fpv-social-toast-message');
+    const toastIcon = document.getElementById('fpv-social-toast-icon');
+    let toastTimer = null;
+    let toastHideTimer = null;
+
+    // One floating toast only: a new message replaces the current one.
+    function showToast(message, type = 'success') {
+        if (!toast || !toastMessage) return;
+        clearTimeout(toastTimer);
+        clearTimeout(toastHideTimer);
+        toast.classList.remove('is-leaving', 'is-visible', 'error');
+        toast.classList.toggle('error', type === 'error');
+        toastIcon.textContent = type === 'error' ? '!' : '✓';
+        toastMessage.textContent = message;
+        requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add('is-visible')));
+        toastTimer = setTimeout(() => {
+            toast.classList.add('is-leaving');
+            toast.classList.remove('is-visible');
+            toastHideTimer = setTimeout(() => toast.classList.remove('is-leaving'), 300);
+        }, 3200);
+    }
+
+    // Show legacy server flash messages as the same floating toast, never inline at the top.
+    @if(session('success'))
+        showToast(@json(session('success')));
+    @elseif(session('error'))
+        showToast(@json(session('error')), 'error');
+    @endif
+
+    function animateUpdate(button) {
+        button.classList.remove('is-pop');
+        void button.offsetWidth;
+        button.classList.add('is-pop');
+        const count = button.querySelector('[data-recommend-count]');
+        if (count) {
+            count.classList.remove('is-pop');
+            void count.offsetWidth;
+            count.classList.add('is-pop');
+        }
+    }
+
+    root.addEventListener('submit', async (event) => {
+        const form = event.target.closest('form[data-social-form]');
+        if (!form) return;
+        event.preventDefault();
+
+        const button = form.querySelector('[data-social-button]');
+        if (!button || button.disabled) return;
+
+        const action = form.dataset.socialForm;
+        const originalLabel = button.querySelector('[data-social-label]')?.textContent || '';
+        button.disabled = true;
+        button.classList.add('is-updating');
+        button.setAttribute('aria-busy', 'true');
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || 'Aksi belum berhasil. Coba lagi.');
+            }
+
+            if (action === 'follow') {
+                button.classList.toggle('active', !!data.is_following);
+                button.setAttribute('aria-pressed', data.is_following ? 'true' : 'false');
+                button.querySelector('[data-social-label]').textContent = data.is_following ? '✓ Mengikuti' : '+ Follow';
+            }
+
+            if (action === 'recommend') {
+                button.classList.toggle('active', !!data.is_recommended);
+                button.setAttribute('aria-pressed', data.is_recommended ? 'true' : 'false');
+                button.querySelector('[data-social-label]').textContent = data.is_recommended ? 'Direkomendasikan' : 'Recommend';
+                document.querySelectorAll('[data-recommend-count]').forEach((node) => {
+                    node.textContent = new Intl.NumberFormat('id-ID').format(data.recommend_count);
+                });
+            }
+
+            animateUpdate(button);
+            showToast(data.message || (action === 'follow' ? 'Status Follow diperbarui.' : 'Rekomendasi diperbarui.'));
+        } catch (error) {
+            showToast(error.message || 'Terjadi kesalahan. Silakan coba lagi.', 'error');
+            button.querySelector('[data-social-label]').textContent = originalLabel;
+        } finally {
+            button.disabled = false;
+            button.classList.remove('is-updating');
+            button.removeAttribute('aria-busy');
+        }
+    });
+})();
+</script>
+@endpush
