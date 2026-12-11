@@ -81,9 +81,20 @@
     .fpv-panel{margin-top:16px}
     .fpv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
     .fpv-work-card,.fpv-price-card,.fpv-info-card{min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:15px;background:var(--bg-surface)}
-    .fpv-media{min-height:170px;display:grid;place-items:center;overflow:hidden;background:var(--bg-raised)}
+    .fpv-media{position:relative;min-height:170px;display:grid;place-items:center;overflow:hidden;background:var(--bg-raised)}
+    .fpv-media.fpv-media-linked{height:190px;min-height:190px}
+    .fpv-media.fpv-media-linked.fpv-media-audio{height:170px;min-height:170px}
     .fpv-media img,.fpv-media video{width:100%;height:190px;display:block;object-fit:cover}
-    .fpv-media audio{width:calc(100% - 24px);max-width:500px;margin:18px 12px}
+    .fpv-media-open{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:hidden;text-decoration:none}
+    .fpv-media-open img,.fpv-media-open video{height:100%}
+    .fpv-audio-preview{position:relative;display:flex;width:100%;height:100%;min-height:170px;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;padding:25px 13px 13px;background:linear-gradient(145deg,#30365f 0%,#20243f 52%,#10121e 100%);color:#fff;text-align:center}
+    .fpv-audio-preview-note{margin-top:3px;color:#f5f3ff;font-size:35px;line-height:1;text-shadow:0 4px 18px #0007}
+    .fpv-audio-preview-meta{width:100%;margin-top:auto;color:#fff;text-align:left;text-shadow:0 2px 9px #000a;overflow-wrap:anywhere}
+    .fpv-audio-preview-creator{display:block;margin-bottom:3px;font-size:10px;font-weight:650;opacity:.94}
+    .fpv-audio-preview-title{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:11px;font-weight:800;line-height:1.35}
+    .fpv-post-actions{position:absolute;z-index:5;left:50%;bottom:10px;transform:translate(-50%,7px);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+    .fpv-work-card:hover .fpv-post-actions,.fpv-work-card:focus-within .fpv-post-actions{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+    @media(hover:none){.fpv-post-actions{transform:translate(-50%,0);opacity:1;pointer-events:auto}}
     .fpv-no-media{padding:35px 15px;color:var(--text-muted);font-size:11px;text-align:center}
     .fpv-sensitive{width:100%;padding:10px;background:rgba(240,178,50,.06)}
     .fpv-sensitive summary{padding:10px;border:1px solid rgba(240,178,50,.3);border-radius:9px;color:#e9bd59;font-size:10px;font-weight:750;cursor:pointer;text-align:center}
@@ -352,43 +363,80 @@
                                 $mediaUrl = $assetUrl($item->media_path);
                                 $categoryLabel = ($item->mainCategory?->name ?? 'Kategori') . ' · ' . ($item->subCategory?->name ?? 'Umum');
                             @endphp
-                            <article class="fpv-work-card">
-                                <div class="fpv-media">
+                            @php
+                                $itemMediaKind = $item->media_type === 'mixed'
+                                    ? (str_starts_with((string) $item->mime_type, 'video/') ? 'video' : (str_starts_with((string) $item->mime_type, 'audio/') ? 'audio' : 'image'))
+                                    : $item->media_type;
+                                $canOpenPost = !$item->is_sensitive && $item->processing_status === 'ready' && $profile->is_published;
+                            @endphp
+                            <article class="fpv-work-card" data-post-id="{{ $item->id }}">
+                                <div class="fpv-media {{ $canOpenPost ? 'fpv-media-linked' : '' }} {{ $itemMediaKind === 'audio' ? 'fpv-media-audio' : '' }}">
+
                                     @if($item->is_sensitive)
                                         <details class="fpv-sensitive">
                                             <summary>Konten sensitif · Klik untuk melihat</summary>
                                             <div class="fpv-sensitive-body">
-                                    @endif
-
-                                    @if(!$mediaUrl)
-                                        <div class="fpv-no-media">File media tidak tersedia.</div>
-                                    @elseif($item->media_type === 'image')
-                                        <img src="{{ $mediaUrl }}" alt="{{ $item->title }}" loading="lazy">
-                                    @elseif($item->media_type === 'video')
-                                        <video controls preload="metadata" playsinline>
-                                            <source src="{{ $mediaUrl }}" type="{{ $item->mime_type ?: 'video/mp4' }}">
-                                            Browser kamu tidak mendukung pemutaran video.
-                                        </video>
-                                    @elseif($item->media_type === 'audio')
-                                        <audio controls preload="metadata">
-                                            <source src="{{ $mediaUrl }}" type="{{ $item->mime_type ?: 'audio/mpeg' }}">
-                                            Browser kamu tidak mendukung pemutaran audio.
-                                        </audio>
-                                    @else
-                                        <a href="{{ $mediaUrl }}" target="_blank" rel="noopener" class="fpv-no-media">
-                                            Buka file media
-                                        </a>
-                                    @endif
-
-                                    @if($item->is_sensitive)
+                                                @if($mediaUrl && $itemMediaKind === 'image')
+                                                    <img src="{{ $mediaUrl }}" alt="{{ $item->title }}" loading="lazy">
+                                                @elseif($mediaUrl && $itemMediaKind === 'audio')
+                                                    <div class="fpv-audio-preview">
+                                                        <span class="fpv-audio-preview-note" aria-hidden="true">♫</span>
+                                                        <span class="fpv-audio-preview-meta"><span class="fpv-audio-preview-creator">{{ $user->name }}</span><span class="fpv-audio-preview-title">{{ $item->title }}</span></span>
+                                                    </div>
+                                                @elseif($mediaUrl && $itemMediaKind === 'video')
+                                                    <video controls preload="metadata" playsinline><source src="{{ $mediaUrl }}" type="{{ $item->mime_type ?: 'video/mp4' }}"></video>
+                                                @else
+                                                    <div class="fpv-no-media">File media tidak tersedia.</div>
+                                                @endif
                                             </div>
                                         </details>
+                                    @elseif(!$mediaUrl)
+                                        <div class="fpv-no-media">File media tidak tersedia.</div>
+                                    @elseif($canOpenPost)
+                                        <a
+                                            class="fpv-media-open"
+                                            href="{{ route('portfolio.show', ['item' => $item->id]) }}"
+                                            data-post-modal-open
+                                            data-post-modal-url="{{ route('portfolio.show', ['item' => $item->id, 'modal' => 1]) }}"
+                                            aria-label="Buka postingan {{ $item->title }}"
+                                        >
+                                            @if($itemMediaKind === 'image')
+                                                <img src="{{ $mediaUrl }}" alt="{{ $item->title }}" loading="lazy">
+                                            @elseif($itemMediaKind === 'video')
+                                                <video muted playsinline preload="metadata"><source src="{{ $mediaUrl }}" type="{{ $item->mime_type ?: 'video/mp4' }}"></video>
+                                            @elseif($itemMediaKind === 'audio')
+                                                <span class="fpv-audio-preview">
+                                                    <span class="fpv-audio-preview-note" aria-hidden="true">♫</span>
+                                                    <span class="fpv-audio-preview-meta"><span class="fpv-audio-preview-creator">{{ $user->name }}</span><span class="fpv-audio-preview-title">{{ $item->title }}</span></span>
+                                                </span>
+                                            @else
+                                                <span class="fpv-no-media">Buka file media</span>
+                                            @endif
+                                        </a>
+                                        <div class="fpv-post-actions">
+                                            @include('partials.post-action-bar', ['post' => $item, 'variant' => 'overlay'])
+                                        </div>
+                                    @elseif($itemMediaKind === 'image')
+                                        <img src="{{ $mediaUrl }}" alt="{{ $item->title }}" loading="lazy">
+                                    @elseif($itemMediaKind === 'audio')
+                                        <div class="fpv-audio-preview">
+                                            <span class="fpv-audio-preview-note" aria-hidden="true">♫</span>
+                                            <span class="fpv-audio-preview-meta"><span class="fpv-audio-preview-creator">{{ $user->name }}</span><span class="fpv-audio-preview-title">{{ $item->title }}</span></span>
+                                        </div>
+                                    @elseif($itemMediaKind === 'video')
+                                        <video controls preload="metadata" playsinline><source src="{{ $mediaUrl }}" type="{{ $item->mime_type ?: 'video/mp4' }}"></video>
+                                    @else
+                                        <a href="{{ $mediaUrl }}" target="_blank" rel="noopener" class="fpv-no-media">Buka file media</a>
                                     @endif
                                 </div>
 
                                 <div class="fpv-work-body">
                                     <p class="fpv-work-category">{{ $categoryLabel }}</p>
-                                    <h2 class="fpv-work-title">{{ $item->title }}</h2>
+                                    @if(!$item->is_sensitive && $item->processing_status === 'ready' && $profile->is_published)
+                                        <a class="fpv-work-title" href="{{ route('portfolio.show', ['item' => $item->id]) }}" data-post-modal-open data-post-modal-url="{{ route('portfolio.show', ['item' => $item->id, 'modal' => 1]) }}" style="display:block;text-decoration:none">{{ $item->title }}</a>
+                                    @else
+                                        <h2 class="fpv-work-title">{{ $item->title }}</h2>
+                                    @endif
                                     @if($item->description)
                                         <p class="fpv-work-description">{{ $item->description }}</p>
                                     @endif
@@ -511,6 +559,7 @@
         @endif
     </section>
 </div>
+@include('partials.post-viewer-modal')
 @endsection
 
 <div class="fpv-toast-host" aria-live="polite" aria-atomic="true">

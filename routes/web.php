@@ -8,6 +8,7 @@ use App\Http\Controllers\FreelancerProfilePreviewController;
 use App\Http\Controllers\FreelancerPublicProfileController;
 use App\Http\Controllers\FreelancerUpgradeController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\SocialFeedController;
 use Illuminate\Support\Facades\Route;
 
 // HALAMAN UTAMA
@@ -32,20 +33,52 @@ Route::middleware('guest')->group(function () {
         ->name('register.store');
 });
 
-// HALAMAN YANG BOLEH DILIHAT TANPA LOGIN
-// Guest boleh membuka Beranda dan Jelajah untuk melihat-lihat Creativo.
-Route::get('/dashboard', [PageController::class, 'dashboard'])
+// ============================================
+// HALAMAN PUBLIK — BOLEH DIAKSES GUEST
+// ============================================
+
+// BERANDA SOCIAL FEED
+Route::get('/dashboard', [SocialFeedController::class, 'home'])
     ->name('dashboard');
 
-Route::get('/jelajah', [PageController::class, 'explore'])
+// JELAJAH: KONTEN & KREATOR
+Route::get('/jelajah', [SocialFeedController::class, 'explore'])
     ->name('explore');
 
+// DETAIL POSTINGAN PORTOFOLIO
+Route::get('/postingan/{item}', [SocialFeedController::class, 'showPost'])
+    ->whereNumber('item')
+    ->name('portfolio.show');
+
+// Catat share setelah pengguna berhasil membagikan atau menyalin tautan.
+Route::post('/portfolio/{item}/share', [SocialFeedController::class, 'recordPostShare'])
+    ->whereNumber('item')
+    ->middleware('throttle:30,1')
+    ->name('portfolio.share.record');
+
+// STORY VIEWER
+Route::get('/stories/{story}', [SocialFeedController::class, 'showStory'])
+    ->whereNumber('story')
+    ->name('stories.show');
+
+// PROFIL FREELANCER PUBLIK
+Route::get('/freelancer/{handle}', [FreelancerPublicProfileController::class, 'show'])
+    ->where('handle', '(?!dashboard-profil$|preview-profil$|upgrade$|komisi-masuk$|pendapatan$)[A-Za-z0-9_]+')
+    ->name('freelancer.public-profile');
+
+// ============================================
 // HALAMAN DAN AKSI YANG WAJIB LOGIN
+// ============================================
+
 Route::middleware('auth')->group(function () {
+
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
+    // ----------------------------------------
     // MENU AKUN
+    // ----------------------------------------
+
     Route::get('/pesanan-saya', [PageController::class, 'orders'])
         ->name('orders');
 
@@ -58,15 +91,50 @@ Route::middleware('auth')->group(function () {
     Route::get('/akun', [PageController::class, 'account'])
         ->name('account');
 
-    // CHAT BACKEND DAN ENTRY POINT DARI PROFIL PUBLIK
+    Route::get('/postingan-tersimpan', [SocialFeedController::class, 'savedPosts'])
+        ->name('portfolio.saved');
+
+    // ----------------------------------------
+    // SOCIAL FEED — INTERAKSI POSTINGAN
+    // ----------------------------------------
+
+    Route::post('/portfolio/{item}/interactions/{type}', [SocialFeedController::class, 'togglePostInteraction'])
+        ->whereNumber('item')
+        ->where('type', 'like|recommend')
+        ->middleware('throttle:60,1')
+        ->name('portfolio.interaction');
+
+    Route::post('/portfolio/{item}/save', [SocialFeedController::class, 'togglePostSave'])
+        ->whereNumber('item')
+        ->middleware('throttle:60,1')
+        ->name('portfolio.save.toggle');
+
+    // ----------------------------------------
+    // STORIES
+    // ----------------------------------------
+
+    Route::get('/stories/create', [SocialFeedController::class, 'createStory'])
+        ->name('stories.create');
+
+    Route::post('/stories', [SocialFeedController::class, 'storeStory'])
+        ->middleware('throttle:10,1')
+        ->name('stories.store');
+
+    Route::delete('/stories/{story}', [SocialFeedController::class, 'destroyStory'])
+        ->whereNumber('story')
+        ->name('stories.destroy');
+
+    // ----------------------------------------
+    // CHAT BACKEND DAN ENTRY POINT PROFIL
+    // ----------------------------------------
+
     Route::prefix('chat')
         ->name('chat.')
         ->group(function () {
+
             Route::get('/conversations', [ChatController::class, 'conversations'])
                 ->name('conversations');
 
-            // GET entry point from public freelancer profiles.
-            // Guests are redirected to login; after login Laravel returns them here.
             Route::get('/start/freelancer/{freelancer}', [ChatController::class, 'openFreelancer'])
                 ->whereNumber('freelancer')
                 ->name('open-freelancer');
@@ -97,14 +165,15 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber('conversation')
                 ->middleware('throttle:5,1')
                 ->name('conversations.report');
-            // EDIT SATU PESAN
+
+            // EDIT PESAN INDIVIDUAL
             Route::patch('/conversations/{conversation}/messages/{message}', [ChatController::class, 'updateMessage'])
                 ->whereNumber('conversation')
                 ->whereNumber('message')
                 ->middleware('throttle:30,1')
                 ->name('messages.update');
 
-            // HAPUS SATU PESAN
+            // HAPUS PESAN INDIVIDUAL
             Route::delete('/conversations/{conversation}/messages/{message}', [ChatController::class, 'destroyMessage'])
                 ->whereNumber('conversation')
                 ->whereNumber('message')
@@ -116,16 +185,36 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber('conversation')
                 ->whereNumber('message')
                 ->name('messages.attachment');
+
+            // HAPUS SELURUH PERCAKAPAN DARI DAFTAR SENDIRI
             Route::delete('/conversations/{conversation}', [ChatController::class, 'destroy'])
                 ->whereNumber('conversation')
                 ->name('conversations.destroy');
         });
 
-    // AREA FREELANCER (HALAMAN YANG WAJIB LOGIN)
+    // ----------------------------------------
+    // INTERAKSI PROFIL FREELANCER
+    // ----------------------------------------
+
+    Route::post('/freelancer/{handle}/follow', [FreelancerProfileInteractionController::class, 'toggleFollow'])
+        ->where('handle', '[A-Za-z0-9_]+')
+        ->middleware('throttle:30,1')
+        ->name('freelancer.public-profile.follow');
+
+    Route::post('/freelancer/{handle}/recommend', [FreelancerProfileInteractionController::class, 'toggleRecommend'])
+        ->where('handle', '[A-Za-z0-9_]+')
+        ->middleware('throttle:30,1')
+        ->name('freelancer.public-profile.recommend');
+
+    // ----------------------------------------
+    // AREA FREELANCER
+    // ----------------------------------------
+
     Route::prefix('freelancer')
         ->name('freelancer.')
         ->group(function () {
-            // URL LAMA: SEKARANG HANYA MENGARAHKAN KE URL PROFIL KANONIS
+
+            // PREVIEW PROFIL
             Route::get('/preview-profil', [FreelancerProfilePreviewController::class, 'show'])
                 ->name('profile.preview');
 
@@ -195,22 +284,4 @@ Route::middleware('auth')->group(function () {
             Route::get('/pendapatan', [PageController::class, 'earnings'])
                 ->name('earnings');
         });
-
-    // INTERAKSI PROFIL PUBLIK: HARUS LOGIN
-    Route::post('/freelancer/{handle}/follow', [FreelancerProfileInteractionController::class, 'toggleFollow'])
-        ->where('handle', '[A-Za-z0-9_]+')
-        ->middleware('throttle:30,1')
-        ->name('freelancer.public-profile.follow');
-
-    Route::post('/freelancer/{handle}/recommend', [FreelancerProfileInteractionController::class, 'toggleRecommend'])
-        ->where('handle', '[A-Za-z0-9_]+')
-        ->middleware('throttle:30,1')
-        ->name('freelancer.public-profile.recommend');
 });
-
-// PROFIL FREELANCER: PUBLIK, TIDAK WAJIB LOGIN.
-// Pemilik dan pengunjung memakai URL yang sama: /freelancer/{handle}.
-// Handle hanya satu segmen dan slug route sistem dikecualikan.
-Route::get('/freelancer/{handle}', [FreelancerPublicProfileController::class, 'show'])
-    ->where('handle', '(?!dashboard-profil$|preview-profil$|upgrade$|komisi-masuk$|pendapatan$)[A-Za-z0-9_]+')
-    ->name('freelancer.public-profile');

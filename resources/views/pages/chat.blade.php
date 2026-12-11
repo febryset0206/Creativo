@@ -451,15 +451,29 @@
         color: #fff;
     }
 
-    .chat-message-bubble.has-actions {
-        padding-right: 37px;
-    }
-
     .chat-message-action-wrap {
         position: absolute;
-        z-index: 7;
+        z-index: 20;
         top: 3px;
         right: 3px;
+    }
+
+    .chat-message-action-wrap::before {
+        content: '';
+        position: absolute;
+        inset: -5px;
+        z-index: 0;
+        border-radius: 11px;
+        background: rgba(53, 65, 210, .36);
+        filter: blur(7px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .14s ease;
+    }
+
+    .chat-message-bubble:hover .chat-message-action-wrap::before,
+    .chat-message-bubble:focus-within .chat-message-action-wrap::before {
+        opacity: 1;
     }
 
     .chat-message-action-trigger {
@@ -469,7 +483,10 @@
         place-items: center;
         border: 1px solid rgba(255,255,255,.18);
         border-radius: 8px;
-        background: rgba(42,45,59,.62);
+        position: relative;
+        z-index: 1;
+        background: rgba(48, 60, 205, .92);
+        box-shadow: 0 2px 9px rgba(24, 32, 140, .3);
         color: #fff;
         opacity: 0;
         pointer-events: none;
@@ -479,8 +496,8 @@
         transition: opacity .14s ease, background .14s ease;
     }
 
-    .chat-message-row.is-mine:hover .chat-message-action-trigger,
-    .chat-message-row.is-mine:focus-within .chat-message-action-trigger,
+    .chat-message-bubble:hover .chat-message-action-trigger,
+    .chat-message-bubble:focus-within .chat-message-action-trigger,
     .chat-message-row.is-mine.is-actions-visible .chat-message-action-trigger,
     .chat-message-row.is-mine .chat-message-action-wrap.is-open .chat-message-action-trigger {
         opacity: 1;
@@ -982,9 +999,22 @@
             font-size: 12px;
         }
 
-        .chat-message-action-trigger { width: 29px; height: 26px; }
+        .chat-message-action-trigger {
+            display: none !important;
+        }
         .chat-message-bubble { -webkit-touch-callout: none; user-select: none; touch-action: pan-y; }
         .chat-message-action-menu { width: 152px; }
+
+        /* Mobile: long-press opens the menu directly, without the ellipsis button. */
+        .chat-message-action-wrap.is-open .chat-message-action-trigger {
+            display: none;
+        }
+
+        .chat-message-action-wrap.is-open .chat-message-action-menu {
+            display: grid;
+            top: 0;
+            right: 0;
+        }
 
         .chat-composer-wrap {
             padding: 9px;
@@ -1006,6 +1036,100 @@
         .chat-toast {
             right: 12px;
             bottom: 82px;
+        }
+    }
+
+    /* ============================================
+    CHAT EDGE-TO-EDGE
+    ============================================ */
+
+    body:has(#creativoChat) .page-content {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    #creativoChat {
+        width: 100%;
+        height: calc(100dvh - 66px);
+        margin: 0;
+    }
+
+    #chatPanel {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        border-radius: 0;
+    }
+
+    /* ============================================
+    MOBILE CHAT LAYOUT
+    ============================================ */
+
+    @media (max-width: 700px) {
+        body:has(#creativoChat) .page-content {
+            padding: 0;
+        }
+
+        #creativoChat {
+            height: calc(100dvh - 122px);
+        }
+
+        #chatPanel {
+            height: 100%;
+            min-height: 0;
+            border-radius: 0;
+            border-left: 0;
+            border-right: 0;
+        }
+    }
+
+    /* ============================================
+    MOBILE FULLSCREEN CONVERSATION
+    ============================================ */
+
+    @media (max-width: 700px) {
+        body.chat-room-fullscreen {
+            overflow: hidden;
+        }
+
+        body.chat-room-fullscreen .topbar,
+        body.chat-room-fullscreen .mobile-bottom-nav {
+            display: none !important;
+        }
+
+        body.chat-room-fullscreen .page-content {
+            width: 100%;
+            height: 100dvh;
+            max-width: none;
+            margin: 0;
+            padding: 0 !important;
+            overflow: hidden;
+        }
+
+        body.chat-room-fullscreen #creativoChat {
+            position: fixed;
+            z-index: 1000;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            margin: 0;
+        }
+
+        body.chat-room-fullscreen #chatPanel {
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            border: 0;
+            border-radius: 0;
+        }
+
+        body.chat-room-fullscreen #chatRoomPane,
+        body.chat-room-fullscreen #chatRoomContent {
+            width: 100%;
+            height: 100%;
+            min-height: 0;
         }
     }
 </style>
@@ -1366,9 +1490,25 @@
     }
 
     function syncMobilePanes() {
-        if (isMobile()) {
-            elements.listPane.classList.toggle('is-mobile-hidden', Boolean(state.activeConversationId));
-            elements.roomPane.classList.toggle('is-mobile-hidden', !state.activeConversationId);
+        const mobile = isMobile();
+        const conversationOpen = Boolean(state.activeConversationId);
+
+        // Fullscreen hanya aktif pada mobile ketika room dibuka.
+        document.body.classList.toggle(
+            'chat-room-fullscreen',
+            mobile && conversationOpen
+        );
+
+        if (mobile) {
+            elements.listPane.classList.toggle(
+                'is-mobile-hidden',
+                conversationOpen
+            );
+
+            elements.roomPane.classList.toggle(
+                'is-mobile-hidden',
+                !conversationOpen
+            );
         } else {
             elements.listPane.classList.remove('is-mobile-hidden');
             elements.roomPane.classList.remove('is-mobile-hidden');
@@ -2008,6 +2148,7 @@
     let longPressTimer = null;
     let longPressStart = null;
     let longPressMessageId = null;
+    let longPressClickGuard = null;
 
     function clearLongPress() {
         if (longPressTimer) window.clearTimeout(longPressTimer);
@@ -2025,8 +2166,16 @@
         longPressMessageId = bubble.dataset.messageId;
         longPressStart = { x: event.clientX, y: event.clientY };
         longPressTimer = window.setTimeout(() => {
-            state.actionVisibleMessageId = String(longPressMessageId);
-            state.actionMenuMessageId = null;
+            const messageId = String(longPressMessageId);
+
+            longPressClickGuard = {
+                messageId,
+                expiresAt: Date.now() + 800
+            };
+
+            state.actionVisibleMessageId = messageId;
+            state.actionMenuMessageId = messageId;
+
             renderMessages({ preserveScroll: true });
             clearLongPress();
         }, 560);
@@ -2046,6 +2195,23 @@
     });
 
     elements.messages.addEventListener('click', (event) => {
+        if (longPressClickGuard) {
+            const row = event.target.closest('[data-message-row]');
+            const sameMessage = row &&
+                String(row.dataset.messageRow) === longPressClickGuard.messageId;
+
+            const guardActive = Date.now() <= longPressClickGuard.expiresAt;
+
+            if (guardActive && sameMessage) {
+                longPressClickGuard = null;
+                event.preventDefault();
+                return;
+            }
+
+            if (!guardActive) {
+                longPressClickGuard = null;
+            }
+        }
         const toggle = event.target.closest('[data-message-action-toggle]');
         if (toggle) {
             const messageId = String(toggle.dataset.messageActionToggle);
@@ -2078,9 +2244,22 @@
             return;
         }
 
+        // Jangan render ulang selama pengguna berinteraksi
+        // dengan form edit agar teks yang sedang diketik tidak hilang.
+        if (event.target.closest('[data-edit-message-form]')) return;
+
         if (!event.target.closest('.chat-message-action-wrap')) {
+            const menuIsOpen = Boolean(state.actionMenuMessageId) ||
+                (isMobile() && Boolean(state.actionVisibleMessageId));
+
+            if (!menuIsOpen) return;
+
             state.actionMenuMessageId = null;
-            if (isMobile()) state.actionVisibleMessageId = null;
+
+            if (isMobile()) {
+                state.actionVisibleMessageId = null;
+            }
+
             renderMessages({ preserveScroll: true });
         }
     });

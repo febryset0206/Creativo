@@ -16,6 +16,36 @@
 
 </div>
 
+<section class="surface-card" style="margin-bottom:17px">
+
+    <div style="display:flex;align-items:center;gap:13px">
+
+        <div class="empty-state-icon" style="margin:0;flex:0 0 auto">
+            @include('partials.icon', [
+                'name' => 'bookmark',
+                'size' => 22
+            ])
+        </div>
+
+        <div style="flex:1;min-width:0">
+            <h2 style="margin:0 0 5px">Postingan Tersimpan</h2>
+            <p style="margin:0">
+                Lihat kembali karya yang kamu simpan dari Beranda atau Jelajah.
+            </p>
+        </div>
+
+        <a
+            href="{{ route('portfolio.saved') }}"
+            class="secondary-button"
+            style="flex:0 0 auto"
+        >
+            Buka →
+        </a>
+
+    </div>
+
+</section>
+
 @if(session('status'))
 
     <div class="surface-card" style="

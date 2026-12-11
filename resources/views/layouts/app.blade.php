@@ -1276,6 +1276,7 @@
     $isOrders = request()->routeIs('orders');
     $isChat = request()->routeIs('chat');
     $isAccount = request()->routeIs('account');
+    $isSavedPosts = request()->routeIs('portfolio.saved');
 
     $isFreelancerArea = request()->routeIs('freelancer.*');
 
@@ -1510,6 +1511,7 @@
                         Akun
                     </span>
                 </a>
+
             @endauth
 
             <!-- UPGRADE -->
@@ -1895,6 +1897,54 @@
         updateToggleButton();
 
     })();
+
+    // Simpan / hapus postingan dari koleksi pribadi.
+    document.addEventListener('click', async (event) => {
+        const saveButton = event.target.closest('[data-post-save]');
+
+        if (!saveButton || saveButton.disabled) {
+            return;
+        }
+
+        saveButton.disabled = true;
+
+        try {
+            const response = await fetch(saveButton.dataset.saveUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': saveButton.dataset.csrf
+                }
+            });
+
+            const payload = await response.json().catch(() => ({}));
+
+            if (!response.ok || !payload.success) {
+                throw new Error(payload.message || 'Postingan gagal disimpan.');
+            }
+
+            saveButton.setAttribute('aria-pressed', payload.active ? 'true' : 'false');
+
+            const label = saveButton.querySelector('[data-save-label]');
+            if (label) {
+                label.textContent = payload.active ? 'Tersimpan' : 'Simpan';
+            }
+
+            saveButton.title = payload.active
+                ? 'Hapus dari postingan tersimpan'
+                : 'Simpan postingan';
+
+            if (!payload.active && saveButton.hasAttribute('data-remove-card-on-unsave')) {
+                window.location.reload();
+            }
+        } catch (error) {
+            window.alert(error.message || 'Terjadi kesalahan saat menyimpan postingan.');
+        } finally {
+            saveButton.disabled = false;
+        }
+    });
 </script>
 
 @stack('scripts')

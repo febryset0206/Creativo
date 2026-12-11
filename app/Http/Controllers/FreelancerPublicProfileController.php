@@ -35,8 +35,6 @@ class FreelancerPublicProfileController extends Controller
             'user',
             'doTags',
             'wontDoTags',
-            'portfolio.mainCategory',
-            'portfolio.subCategory',
             'pricing.mainCategory',
             'pricing.subCategory',
             'pricing.addons',
@@ -67,7 +65,70 @@ class FreelancerPublicProfileController extends Controller
         $showOpenStatus = $isOwner || (bool) ($visibilitySettings?->show_open_status ?? true);
         $showWorkStatus = $isOwner || (bool) ($visibilitySettings?->show_work_status ?? true);
 
-        $portfolioItems = $profile->portfolio;
+        $portfolioQuery = $profile->portfolio()
+            ->with(['mainCategory', 'subCategory'])
+            ->select('freelancer_portfolio_items.*')
+            ->selectSub(
+                DB::table('portfolio_interactions')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('portfolio_item_id', 'freelancer_portfolio_items.id')
+                    ->where('type', 'like'),
+                'likes_count'
+            )
+            ->selectSub(
+                DB::table('portfolio_interactions')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('portfolio_item_id', 'freelancer_portfolio_items.id')
+                    ->where('type', 'recommend'),
+                'recommend_count'
+            )
+            ->selectSub(
+                DB::table('portfolio_shares')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('portfolio_item_id', 'freelancer_portfolio_items.id'),
+                'shares_count'
+            )
+            ->selectSub(
+                DB::table('portfolio_saves')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('portfolio_item_id', 'freelancer_portfolio_items.id'),
+                'saves_count'
+            );
+
+        if ($viewerId !== null) {
+            $portfolioQuery
+                ->selectSub(
+                    DB::table('portfolio_interactions')
+                        ->selectRaw('COUNT(*)')
+                        ->whereColumn('portfolio_item_id', 'freelancer_portfolio_items.id')
+                        ->where('user_id', $viewerId)
+                        ->where('type', 'like'),
+                    'is_liked'
+                )
+                ->selectSub(
+                    DB::table('portfolio_interactions')
+                        ->selectRaw('COUNT(*)')
+                        ->whereColumn('portfolio_item_id', 'freelancer_portfolio_items.id')
+                        ->where('user_id', $viewerId)
+                        ->where('type', 'recommend'),
+                    'is_recommended'
+                )
+                ->selectSub(
+                    DB::table('portfolio_saves')
+                        ->selectRaw('COUNT(*)')
+                        ->whereColumn('portfolio_item_id', 'freelancer_portfolio_items.id')
+                        ->where('user_id', $viewerId),
+                    'is_saved'
+                );
+        } else {
+            $portfolioQuery->addSelect(
+                DB::raw('0 as is_liked'),
+                DB::raw('0 as is_recommended'),
+                DB::raw('0 as is_saved')
+            );
+        }
+
+        $portfolioItems = $portfolioQuery->get();
         if (!$isOwner) {
             $portfolioItems = $portfolioItems
                 ->filter(fn ($item) => in_array($item->processing_status, [null, 'ready'], true))
