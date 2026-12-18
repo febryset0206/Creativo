@@ -5,13 +5,15 @@
 
 @push('styles')
 <style>
-    .saved-posts-page { width:100%; max-width:1080px; margin:0 auto; }
+    .saved-posts-page { width:100%; max-width:1380px; margin:0 auto; }
     .saved-posts-heading { margin-bottom:22px; }
     .saved-posts-heading h1 { margin:0 0 7px; color:var(--text-primary); font-size:22px; font-weight:850; }
     .saved-posts-heading p { margin:0; color:var(--text-secondary); font-size:12px; line-height:1.6; }
-    .saved-post-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(245px,1fr)); gap:16px; }
+    .saved-post-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    @media(min-width:900px) { .saved-post-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+    @media(min-width:1250px) { .saved-post-grid { grid-template-columns:repeat(5,minmax(0,1fr)); } }
     .saved-post-card { min-width:0; overflow:hidden; border:1px solid var(--border-subtle); border-radius:15px; background:var(--bg-surface); }
-    .saved-post-media { position:relative; display:grid; place-items:center; width:100%; aspect-ratio:4/3; overflow:hidden; background:var(--bg-raised); color:var(--text-secondary); text-decoration:none; }
+    .saved-post-media { position:relative; display:grid; place-items:center; width:100%; aspect-ratio:var(--saved-post-ratio,1.5); overflow:hidden; background:var(--bg-raised); color:var(--text-secondary); text-decoration:none; }
     .saved-post-media img { display:block; width:100%; height:100%; object-fit:cover; }
     .saved-post-media-placeholder { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--text-secondary); font-size:12px; font-weight:750; }
     .saved-post-media-placeholder span:first-child { font-size:30px; line-height:1; }
@@ -33,11 +35,11 @@
     @media(max-width:600px) {
         .saved-posts-page { margin:-3px -14px 0; width:calc(100% + 28px); }
         .saved-posts-heading { padding:0 14px; }
-        .saved-post-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
-        .saved-post-card { border-radius:11px; }
-        .saved-post-content { padding:10px; }
-        .saved-post-title { font-size:12px; }
-        .saved-post-footer { margin-top:9px; }
+        .saved-post-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+        .saved-post-card { border-radius:8px; }
+        .saved-post-content { padding:7px; }
+        .saved-post-title { min-height:34px; font-size:10px; }
+        .saved-post-footer { margin-top:7px; }
     }
 </style>
 @endpush
@@ -68,8 +70,11 @@
                         : route('explore');
                     $mediaUrl = request()->getSchemeAndHttpHost().'/storage/'.ltrim($post->media_path, '/');
                     $mediaKind = $post->media_type === 'mixed'
-                        ? (str_starts_with((string) $post->mime_type, 'video/') ? 'video' : 'image')
+                        ? (str_starts_with((string) $post->mime_type, 'video/') ? 'video' : (str_starts_with((string) $post->mime_type, 'audio/') ? 'audio' : 'image'))
                         : $post->media_type;
+                    $thumbnailPath = $post->thumbnail_path ?: ($mediaKind === 'image' ? $post->media_path : null);
+                    $thumbnailUrl = $thumbnailPath ? request()->getSchemeAndHttpHost().'/storage/'.ltrim($thumbnailPath, '/') : null;
+                    $savedRatio = $mediaKind === 'audio' ? 1 : max(.1, (float) ($post->media_aspect_ratio ?: 1.5));
                 @endphp
 
                 <article class="saved-post-card" data-saved-post data-post-id="{{ $post->id }}">
@@ -78,10 +83,12 @@
                         data-post-modal-open
                         data-post-modal-url="{{ route('portfolio.show', ['item' => $post->id, 'modal' => 1]) }}"
                         class="saved-post-media"
+                        style="--saved-post-ratio:{{ $savedRatio }}"
+                        data-media-ratio="{{ $post->media_aspect_ratio ?? '' }}"
                         aria-label="Buka postingan {{ $post->title }}"
                     >
-                        @if($mediaKind === 'image')
-                            <img src="{{ $mediaUrl }}" alt="{{ $post->title }}" loading="lazy">
+                        @if($thumbnailUrl)
+                            <img src="{{ $thumbnailUrl }}" alt="{{ $post->title }}" loading="lazy">
                         @elseif($mediaKind === 'video')
                             <span class="saved-post-media-placeholder">
                                 <span aria-hidden="true">▶</span>
@@ -130,5 +137,17 @@
         </div>
     @endif
 </div>
+<script>
+document.querySelectorAll('.saved-post-media[data-media-ratio=""] img').forEach((image) => {
+    const tile = image.closest('.saved-post-media');
+    const applyRatio = () => {
+        if (tile && image.naturalWidth > 0 && image.naturalHeight > 0) {
+            tile.style.setProperty('--saved-post-ratio', String(image.naturalWidth / image.naturalHeight));
+        }
+    };
+    if (image.complete) applyRatio();
+    else image.addEventListener('load', applyRatio, { once: true });
+});
+</script>
 @include('partials.post-viewer-modal')
 @endsection

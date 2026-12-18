@@ -74,15 +74,69 @@
     .fd-tag.wont:has(input:checked){border-color:#f23f42;background:rgba(242,63,66,.13);color:#ff8588}
     .fd-note{padding:12px 13px;border:1px solid var(--border);border-radius:11px;background:var(--bg-raised);color:var(--text-secondary);font-size:10px;line-height:1.7}
     .fd-pair-picker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:9px}
-    .fd-grid-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-    .fd-work-card{min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:14px;background:var(--bg-raised)}
-    .fd-work-image{height:155px;position:relative;overflow:hidden;background:#202027;display:grid;place-items:center}
-    .fd-work-image img,.fd-work-image video{width:100%;height:100%;object-fit:cover}
-    .fd-work-image audio{width:calc(100% - 20px);max-width:100%}
+    .fd-grid-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    #fdPortfolioGrid.fd-portfolio-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;grid-auto-flow:row;gap:10px}
+    .fd-work-card{position:relative;min-width:0;overflow:visible;border:0;border-radius:12px;background:transparent}
+    .fd-work-image{position:relative;width:100%;height:auto;aspect-ratio:var(--fd-ratio,1.5);overflow:hidden;border-radius:12px;background:#202027;display:grid;place-items:center}
+    .fd-work-image>img,.fd-work-image>video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+    .fd-audio-cover,.fd-video-cover{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#30365f 0%,#20243f 52%,#10121e 100%);color:#f5f3ff}
+    .fd-audio-cover span{display:grid;place-items:center;width:76px;height:76px;margin:0;border:1px solid #ffffff35;border-radius:50%;background:#ffffff12;font-size:42px;line-height:1;text-shadow:0 4px 18px #0008}
+    .fd-video-cover span{display:grid;place-items:center;width:58px;height:58px;border:1px solid #ffffff35;border-radius:50%;background:#ffffff18;font-size:23px}
+    .fd-work-caption{position:absolute;right:0;bottom:0;left:0;z-index:3;display:flex;align-items:flex-end;min-height:76px;max-height:76px;overflow:hidden;padding:28px 12px 11px;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.22) 34%,rgba(0,0,0,.9) 100%);color:#fff;font-size:12px;font-weight:850;line-height:1.35;text-shadow:0 1px 4px #0009;overflow-wrap:anywhere;pointer-events:none}
+    .fd-work-caption span{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+    .fd-work-visibility{position:absolute;top:8px;left:8px;z-index:5;display:inline-flex;align-items:center;min-height:23px;padding:3px 8px;border:1px solid #ffffff30;border-radius:20px;background:#101116d9;color:#fff;font-size:9px;font-weight:800;backdrop-filter:blur(8px)}
+    .fd-work-status{position:absolute;right:8px;bottom:8px;z-index:4;max-width:calc(100% - 16px);padding:4px 7px;border-radius:7px;background:#101116d9;color:#fff;font-size:9px;font-weight:700;backdrop-filter:blur(8px)}
+    .fd-portfolio-card-menu{position:absolute;top:8px;right:8px;z-index:6}
+    .fd-portfolio-card-menu summary{display:grid;place-items:center;width:32px;height:32px;border:1px solid #ffffff30;border-radius:50%;background:#101116d9;color:#fff;font-size:20px;line-height:1;cursor:pointer;list-style:none}
+    .fd-portfolio-card-menu summary::-webkit-details-marker{display:none}
+    .fd-portfolio-card-menu[open] summary{background:#252735}
+    .fd-portfolio-card-menu-content{position:absolute;top:37px;right:0;display:grid;min-width:140px;gap:3px;padding:5px;border:1px solid var(--border);border-radius:11px;background:var(--bg-surface);box-shadow:0 12px 32px #0007}
+    .fd-portfolio-card-menu-content button,.fd-portfolio-card-menu-content form button{width:100%;min-height:34px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--text-primary);font:inherit;font-size:11px;text-align:left;cursor:pointer}
+    .fd-portfolio-card-menu-content button:hover{background:var(--bg-raised)}
+    .fd-portfolio-card-menu-content .danger{color:#ff8588}
+    .fd-visibility-badge{display:inline-flex;margin-top:7px;padding:4px 7px;border:1px solid var(--border);border-radius:20px;color:var(--text-muted);font-size:9px;font-weight:800}
+    .fd-portfolio-modal{position:fixed;inset:0;z-index:25000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(5,6,11,.82);backdrop-filter:blur(10px);overscroll-behavior:contain}
+    .fd-portfolio-modal.open{display:flex}
+    .fd-portfolio-modal-card{width:min(700px,calc(100vw - 36px));max-height:calc(100dvh - 36px);overflow:visible;padding:22px;border:1px solid var(--border-strong);border-radius:19px;background:var(--bg-surface);box-shadow:0 28px 90px #000b;animation:fd-modal-enter .18s ease-out}
+    @keyframes fd-modal-enter{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+    body.fd-modal-open{overflow:hidden}
+    #fdCropModal{z-index:25010}
+    #fdCropModal .fd-portfolio-modal-card{max-height:calc(100dvh - 36px);overflow-y:auto}
+    @media(max-width:700px){.fd-portfolio-modal{padding:12px}.fd-portfolio-modal-card{width:min(620px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;padding:17px}}
+    /* Edit portfolio: modal tetap di dalam viewport, hanya isi form yang discroll. */
+    #fdPortfolioEditModal .fd-portfolio-modal-card{display:flex;flex-direction:column;min-height:0;max-height:calc(100dvh - 36px);overflow:hidden}
+    #fdPortfolioEditModal .fd-portfolio-modal-head{flex:0 0 auto}
+    #fdPortfolioEditForm{display:block;flex:1 1 auto;min-height:0;max-height:calc(100dvh - 112px);width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 7px 8px 0}
+    #fdPortfolioEditForm>*{min-width:0;max-width:100%;box-sizing:border-box}
+    #fdPortfolioEditForm .fd-field,#fdPortfolioEditForm .fd-form-grid{min-width:0}
+    #fdPortfolioEditForm input,#fdPortfolioEditForm select,#fdPortfolioEditForm textarea{max-width:100%;box-sizing:border-box}
+    @media(max-width:700px){
+        #fdPortfolioEditModal .fd-portfolio-modal-card{max-height:calc(100dvh - 24px);padding:17px}
+        #fdPortfolioEditForm{max-height:calc(100dvh - 102px);padding-right:4px}
+    }
+    .fd-portfolio-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+    .fd-portfolio-modal-head h3{margin:0;font-size:16px}
+    .fd-portfolio-modal-close{width:34px;height:34px;border:1px solid var(--border);border-radius:50%;background:var(--bg-raised);color:var(--text-primary);font-size:20px;cursor:pointer}
+    .fd-crop-stage{display:grid;place-items:center;width:100%;max-height:58dvh;min-height:0;overflow:hidden;border:1px solid var(--border);border-radius:12px;background:#08090e}
+    #fdCropCanvas{display:block;width:auto;height:auto;max-width:100%;max-height:58dvh;object-fit:contain;touch-action:none;cursor:grab;user-select:none}
+    #fdCropCanvas:active{cursor:grabbing}
+    .fd-crop-video-wrap{display:grid;gap:8px;margin:12px 0}
+    .fd-crop-video-wrap[hidden]{display:none}
+    #fdCropVideoPlayer{display:block;width:100%;max-height:230px;border-radius:10px;background:#000}
+    #fdCropVideoSeek{width:100%;accent-color:var(--primary)}
+    .fd-crop-video-row{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--text-secondary);font-size:10px}
+    .fd-crop-controls{display:grid;gap:12px;margin-top:14px}
+    .fd-crop-controls input{width:100%;accent-color:var(--primary)}
     .fd-media-preview{display:grid;place-items:center;min-height:80px;padding:12px;border:1px dashed var(--border);border-radius:11px;background:var(--bg-raised)}
     .fd-media-preview[hidden]{display:none}
     .fd-media-preview img,.fd-media-preview video{display:block;max-width:100%;max-height:260px;border-radius:8px}
     .fd-media-preview audio{width:100%;max-width:500px}
+    .fd-music-cover-maker{display:grid;gap:9px;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--bg-raised)}
+    .fd-music-cover-maker[hidden]{display:none}
+    .fd-music-cover-maker-title{margin:0;color:var(--text-primary);font-size:11px;font-weight:800}
+    .fd-music-cover-preview{display:flex;align-items:center;gap:10px;margin-top:8px}
+    .fd-music-cover-preview img{width:76px;height:76px;border-radius:9px;object-fit:cover;border:1px solid var(--border)}
+    .fd-music-cover-preview[hidden]{display:none}
 
     /* =====================================
       UPLOAD PROGRESS ANIMATION
@@ -144,9 +198,11 @@
     .fd-empty[hidden],.fd-grid-cards[hidden],#fdUploadProgress[hidden]{display:none!important}
     .fd-tab-content{animation:fd-enter .18s ease both}
     @keyframes fd-enter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-    @media(max-width:1050px){.fd-check-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fd-grid-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:760px){.fd-header{flex-direction:column}.fd-actions{justify-content:flex-start}.fd-check-grid{grid-template-columns:1fr}.fd-grid-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.fd-setting-grid{grid-template-columns:1fr}}
-    @media(max-width:560px){.fd-panel{padding:15px}.fd-form-grid{grid-template-columns:1fr;gap:0}.fd-pair-picker{grid-template-columns:1fr 1fr}.fd-pair-picker .fd-button{grid-column:1/-1}.fd-addon-row{grid-template-columns:1fr 105px}.fd-addon-row button{grid-column:1/-1}.fd-grid-cards{grid-template-columns:1fr}.fd-work-image{height:190px}.fd-submit-row{justify-content:stretch}.fd-submit-row .fd-button{flex:1}}
+    @media(min-width:900px){#fdPortfolioGrid.fd-portfolio-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    @media(min-width:1250px){#fdPortfolioGrid.fd-portfolio-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+    @media(max-width:1050px){.fd-check-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:760px){.fd-header{flex-direction:column}.fd-actions{justify-content:flex-start}.fd-check-grid{grid-template-columns:1fr}.fd-setting-grid{grid-template-columns:1fr}}
+    @media(max-width:560px){.fd-panel{padding:15px}.fd-form-grid{grid-template-columns:1fr;gap:0}.fd-pair-picker{grid-template-columns:1fr 1fr}.fd-pair-picker .fd-button{grid-column:1/-1}.fd-addon-row{grid-template-columns:1fr 105px}.fd-addon-row button{grid-column:1/-1}#fdPortfolioGrid.fd-portfolio-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.fd-work-card{border-radius:10px}.fd-work-caption{min-height:58px;max-height:58px;padding:22px 7px 7px;font-size:10px}.fd-submit-row{justify-content:stretch}.fd-submit-row .fd-button{flex:1}}
 
     #fdUploadBar {
         position: relative;
@@ -179,7 +235,7 @@
     $avatarUrl = $user->avatar_url
         ? (\Illuminate\Support\Str::startsWith($user->avatar_url, ['http://', 'https://'])
             ? $user->avatar_url
-            : \Illuminate\Support\Facades\Storage::disk('public')->url($user->avatar_url))
+            : request()->getSchemeAndHttpHost().'/storage/'.ltrim($user->avatar_url, '/'))
         : null;
 
     $bannerUrl = $profile->banner_url
@@ -313,7 +369,7 @@
             @foreach($checklist as $item)
                 <a
                     href="{{ route('freelancer.dashboard', ['tab' => $item['tab']]) }}"
-                    class="fd-check-item {{ $item['done'] ? 'done' : '' }}"
+                    class="fd-check-item {{ $item['done'] ? 'done' : '' }}" data-creativo-tab-link data-creativo-tab-active="{{ $activeTab === $item['tab'] ? 'true' : 'false' }}"
                 >
                     @if($item['done'])
                         <span style="color:#23a55a;font-size:15px">✓</span>
@@ -338,7 +394,7 @@
         ];
     @endphp
 
-    <nav class="fd-tabs" role="tablist" aria-label="Pengaturan Freelancer">
+    <nav class="fd-tabs creativo-sticky-tabs" data-creativo-tab-nav role="tablist" aria-label="Pengaturan Freelancer">
         @foreach($tabs as $tabId => $tabLabel)
             <a
                 href="{{ route('freelancer.dashboard', ['tab' => $tabId]) }}"
@@ -555,6 +611,7 @@
                         style="margin-top:18px"
                     >
                         @csrf
+                        <input type="hidden" name="aspect_ratio" id="fdPortfolioAspectRatio" value="1">
                         <div class="fd-form-grid">
                             <div class="fd-field">
                                 <label for="fdPortfolioPair">Pasangan Main – Sub</label>
@@ -598,6 +655,31 @@
                             <p class="fd-help" id="fdPortfolioMediaHelp">
                                 {{ $initialPortfolioRule['help'] }}
                             </p>
+
+                            <div class="fd-field" id="fdThumbnailField" hidden style="margin-top:12px">
+                                <label for="fdPortfolioThumbnail" id="fdPortfolioThumbnailLabel">Upload thumbnail sendiri (opsional)</label>
+                                <input class="fd-input" id="fdPortfolioThumbnail" name="thumbnail" type="file" accept=".jpg,.jpeg,.png,.webp">
+                                <p class="fd-help" id="fdPortfolioThumbnailHelp">Untuk musik, thumbnail berbentuk persegi 1:1. Upload langsung tanpa menu crop.</p>
+                                <div class="fd-music-cover-maker" id="fdMusicCoverMaker" hidden>
+                                    <p class="fd-music-cover-maker-title">Atau buat cover musik sederhana</p>
+                                    <div class="fd-field" style="margin:0">
+                                        <label for="fdMusicCoverStyle">Gambar utama</label>
+                                        <select class="fd-select" id="fdMusicCoverStyle">
+                                            <option value="avatar">Foto profil</option>
+                                            <option value="music">Logo musik ♫</option>
+                                        </select>
+                                    </div>
+                                    <div class="fd-field" style="margin:0">
+                                        <label for="fdMusicCoverText">Tulisan di bawah gambar</label>
+                                        <input class="fd-input" id="fdMusicCoverText" maxlength="60" placeholder="Judul karya musik">
+                                    </div>
+                                    <button type="button" class="fd-button" id="fdCreateMusicCover">Buat Thumbnail</button>
+                                </div>
+                                <div class="fd-music-cover-preview" id="fdMusicCoverPreview" hidden>
+                                    <img id="fdMusicCoverPreviewImage" alt="Pratinjau thumbnail musik">
+                                    <span class="fd-help">Thumbnail siap diunggah.</span>
+                                </div>
+                            </div>
 
                             <p
                                 class="fd-help"
@@ -643,6 +725,15 @@
                             style="display:none;margin-top:12px;padding:11px;border-radius:10px;font-size:11px;line-height:1.7"
                         ></div>
 
+                        <div class="fd-field">
+                            <label for="fdPortfolioVisibility">Status publikasi</label>
+                            <select class="fd-select" id="fdPortfolioVisibility" name="visibility" required>
+                                <option value="public" selected>Publik — tampil di profil dan Jelajah</option>
+                                <option value="unlisted">Tidak publik — hanya dapat dibuka melalui link langsung</option>
+                                <option value="private">Pribadi — hanya kamu yang dapat melihat</option>
+                            </select>
+                        </div>
+
                         <label class="fd-check-label">
                             <input type="checkbox" name="is_sensitive" value="1">
                             Tandai sebagai Konten Sensitif (pratinjau publik akan diburamkan).
@@ -669,96 +760,181 @@
                 </div>
 
                 <div
-                    class="fd-grid-cards"
+                    class="fd-grid-cards fd-portfolio-grid"
                     id="fdPortfolioGrid"
                     @if($profile->portfolio->isEmpty()) hidden @endif
                 >
                     @foreach($profile->portfolio as $item)
-                        <article class="fd-work-card" data-portfolio-id="{{ $item->id }}">
-                                <div class="fd-work-image">
-                                    @php
-                                        $portfolioMediaUrl = null;
-
-                                        $mediaPath = $item->media_path;
-
-                                        if (
-                                            is_string($mediaPath) &&
-                                            trim($mediaPath) !== ''
-                                        ) {
-                                            $mediaDisk = \Illuminate\Support\Facades\Storage::disk('public');
-
-                                            if ($mediaDisk->exists($mediaPath)) {
-                                                $portfolioMediaUrl = $mediaDisk->url($mediaPath);
-                                            }
-                                        }
-                                    @endphp
-
-                                    @if($portfolioMediaUrl)
-
-                                        @if($item->media_type === 'video')
-
-                                            <video controls preload="metadata">
-                                                <source
-                                                    src="{{ $portfolioMediaUrl }}"
-                                                    type="{{ $item->mime_type ?: 'video/mp4' }}"
-                                                >
-                                                Browser kamu tidak mendukung video.
-                                            </video>
-
-                                        @elseif($item->media_type === 'audio')
-
-                                            <audio controls preload="metadata">
-                                                <source
-                                                    src="{{ $portfolioMediaUrl }}"
-                                                    type="{{ $item->mime_type ?: 'audio/mpeg' }}"
-                                                >
-                                                Browser kamu tidak mendukung audio.
-                                            </audio>
-
-                                        @else
-
-                                            <img
-                                                src="{{ $portfolioMediaUrl }}"
-                                                alt="{{ $item->title }}"
-                                            >
-
-                                        @endif
-
-                                    @else
-
-                                        <div style="
-                                            padding:20px;
-                                            text-align:center;
-                                            color:var(--text-muted);
-                                            font-size:11px;
-                                        ">
-                                            File media belum tersedia.
-                                        </div>
-
-                                    @endif
-                                </div>
-                                <div class="fd-work-body">
-                                    <div class="fd-work-category">{{ $item->mainCategory->name }} – {{ $item->subCategory->name }}</div>
-                                    <h3 class="fd-work-title">{{ $item->title }}</h3>
-                                    @if($item->is_sensitive)
-                                        <span class="fd-sensitive-label">Konten Sensitif</span>
-                                    @endif
-                                    @if($item->description)
-                                        <p class="fd-work-description">{{ $item->description }}</p>
-                                    @endif
-                                    <div class="fd-work-footer">
-                                        <span class="fd-small-meta">{{ $item->created_at->format('d M Y') }}</span>
+                        <article
+                            class="fd-work-card"
+                            data-portfolio-id="{{ $item->id }}"
+                            data-title="{{ $item->title }}"
+                            data-description="{{ $item->description }}"
+                            data-main-category-id="{{ $item->main_category_id }}"
+                            data-sub-category-id="{{ $item->sub_category_id }}"
+                            data-visibility="{{ $item->visibility ?? 'public' }}"
+                            data-aspect-ratio="{{ $item->media_aspect_ratio ?? 1 }}"
+                            data-sensitive="{{ $item->is_sensitive ? '1' : '0' }}"
+                            data-media-type="{{ $item->media_type }}"
+                            data-main-slug="{{ $item->mainCategory?->slug }}"
+                            data-update-url="{{ route('freelancer.dashboard.portfolio.update', $item->id) }}"
+                        >
+                                <details class="fd-portfolio-card-menu">
+                                    <summary aria-label="Kelola karya">⋮</summary>
+                                    <div class="fd-portfolio-card-menu-content">
+                                        <button type="button" data-edit-portfolio>Edit</button>
                                         <form method="POST" action="{{ route('freelancer.dashboard.portfolio.destroy', $item->id) }}" onsubmit="return confirm('Hapus karya ini dari portofolio?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="fd-button danger" style="min-height:31px;padding:0 9px">Hapus</button>
+                                            <button type="submit" class="danger">Hapus</button>
                                         </form>
                                     </div>
+                                </details>
+                                @php
+                                    $portfolioMediaUrl = null;
+                                    $portfolioThumbnailUrl = null;
+                                    $mediaPath = $item->media_path;
+                                    $thumbnailPath = $item->thumbnail_path ?: ($item->media_type === 'image' ? $item->media_path : null);
+                                    $mediaDisk = \Illuminate\Support\Facades\Storage::disk('public');
+                                    if (is_string($mediaPath) && trim($mediaPath) !== '' && $mediaDisk->exists($mediaPath)) {
+                                        $portfolioMediaUrl = request()->getSchemeAndHttpHost().'/storage/'.ltrim($mediaPath, '/');
+                                    }
+                                    if (is_string($thumbnailPath) && trim($thumbnailPath) !== '' && $mediaDisk->exists($thumbnailPath)) {
+                                        $portfolioThumbnailUrl = request()->getSchemeAndHttpHost().'/storage/'.ltrim($thumbnailPath, '/');
+                                    }
+                                    $portfolioRatio = $item->media_type === 'audio'
+                                        ? 1
+                                        : max(0.1, (float) ($item->media_aspect_ratio ?: 1.5));
+                                    $portfolioVisibilityLabel = match($item->visibility ?? 'public') {
+                                        'private' => 'Pribadi',
+                                        'unlisted' => 'Tidak publik',
+                                        default => 'Publik',
+                                    };
+                                @endphp
+                                <div class="fd-work-image" style="--fd-ratio:{{ $portfolioRatio }}">
+                                    @if($portfolioThumbnailUrl)
+                                        <img src="{{ $portfolioThumbnailUrl }}" alt="{{ $item->title }}" loading="lazy">
+                                    @elseif($item->media_type === 'audio')
+                                        <div class="fd-audio-cover"><span aria-hidden="true">♫</span></div>
+                                    @elseif($item->media_type === 'video')
+                                        <div class="fd-video-cover"><span aria-hidden="true">▶</span></div>
+                                    @elseif($portfolioMediaUrl)
+                                        <img src="{{ $portfolioMediaUrl }}" alt="{{ $item->title }}" loading="lazy">
+                                    @else
+                                        <div class="fd-video-cover"><span aria-hidden="true">♪</span></div>
+                                    @endif
+                                    <div class="fd-work-caption"><span>{{ $item->title }}</span></div>
                                 </div>
+                                <span class="fd-work-visibility">{{ $portfolioVisibilityLabel }}</span>
                             </article>
                     @endforeach
                 </div>
             </section>
+
+            <div class="fd-portfolio-modal" id="fdPortfolioEditModal" aria-hidden="true">
+                <div class="fd-portfolio-modal-card" role="dialog" aria-modal="true" aria-labelledby="fdPortfolioEditTitle">
+                    <div class="fd-portfolio-modal-head">
+                        <h3 id="fdPortfolioEditTitle">Edit Karya Portofolio</h3>
+                        <button type="button" class="fd-portfolio-modal-close" data-close-portfolio-edit aria-label="Tutup">×</button>
+                    </div>
+                    <form id="fdPortfolioEditForm" method="POST" enctype="multipart/form-data">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="aspect_ratio" id="fdPortfolioEditAspectRatio" value="1">
+                        <input type="hidden" name="main_category_id" id="fdPortfolioEditMainCategory">
+                        <input type="hidden" name="sub_category_id" id="fdPortfolioEditSubCategory">
+                        <p class="fd-help" style="margin:0 0 14px">
+                            Media utama tidak dapat diganti dari menu Edit. Untuk menggunakan media lain, turunkan karya ini lalu unggah sebagai karya baru.
+                        </p>
+                        <div class="fd-field">
+                            <label for="fdPortfolioEditPair">Pasangan Main – Sub</label>
+                            <select class="fd-select" id="fdPortfolioEditPair" name="category_pair" required>
+                                @foreach($activePairs as $pair)
+                                    <option value="{{ $pair->main_category_id }}:{{ $pair->sub_category_id }}" data-main-slug="{{ $pair->main_category_slug }}">{{ $pair->main_category_name }} – {{ $pair->sub_category_name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="fd-field">
+                            <label for="fdPortfolioEditTitleInput">Judul</label>
+                            <input class="fd-input" id="fdPortfolioEditTitleInput" name="title" maxlength="120" required>
+                        </div>
+                        <div class="fd-field">
+                            <label for="fdPortfolioEditDescription">Deskripsi</label>
+                            <textarea class="fd-textarea" id="fdPortfolioEditDescription" name="description" rows="3" maxlength="3000"></textarea>
+                        </div>
+                        <div class="fd-form-grid" style="grid-template-columns:minmax(0,1fr)">
+                            <div class="fd-field">
+                                <label for="fdPortfolioEditVisibility">Status publikasi</label>
+                                <select class="fd-select" id="fdPortfolioEditVisibility" name="visibility" required>
+                                    <option value="private">Pribadi</option>
+                                    <option value="unlisted">Tidak publik</option>
+                                    <option value="public">Publik</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="fd-field" id="fdPortfolioEditThumbnailField" hidden>
+                            <label for="fdPortfolioEditThumbnail">Upload thumbnail musik sendiri (opsional)</label>
+                            <input class="fd-input" id="fdPortfolioEditThumbnail" name="thumbnail" type="file" accept=".jpg,.jpeg,.png,.webp">
+                            <p class="fd-help">Tidak ada menu crop untuk musik. Cover akan ditampilkan dalam rasio 1:1.</p>
+                            <div class="fd-music-cover-maker" id="fdEditMusicCoverMaker" hidden>
+                                <p class="fd-music-cover-maker-title">Atau buat cover musik sederhana</p>
+                                <div class="fd-field" style="margin:0">
+                                    <label for="fdEditMusicCoverStyle">Gambar utama</label>
+                                    <select class="fd-select" id="fdEditMusicCoverStyle">
+                                        <option value="avatar">Foto profil</option>
+                                        <option value="music">Logo musik ♫</option>
+                                    </select>
+                                </div>
+                                <div class="fd-field" style="margin:0">
+                                    <label for="fdEditMusicCoverText">Tulisan di bawah gambar</label>
+                                    <input class="fd-input" id="fdEditMusicCoverText" maxlength="60" placeholder="Judul karya musik">
+                                </div>
+                                <button type="button" class="fd-button" id="fdCreateEditMusicCover">Buat Thumbnail</button>
+                                <div class="fd-music-cover-preview" id="fdEditMusicCoverPreview" hidden>
+                                    <img id="fdEditMusicCoverPreviewImage" alt="Pratinjau thumbnail musik">
+                                    <span class="fd-help">Thumbnail siap disimpan.</span>
+                                </div>
+                            </div>
+                        </div>
+                        <label class="fd-check-label">
+                            <input type="checkbox" name="is_sensitive" id="fdPortfolioEditSensitive" value="1">
+                            Konten sensitif
+                        </label>
+                        <div class="fd-submit-row" style="margin-top:16px">
+                            <button type="submit" class="fd-button primary">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="fd-portfolio-modal" id="fdCropModal" aria-hidden="true">
+                <div class="fd-portfolio-modal-card" role="dialog" aria-modal="true" aria-labelledby="fdCropTitle">
+                    <div class="fd-portfolio-modal-head">
+                        <h3 id="fdCropTitle">Atur Crop Thumbnail</h3>
+                        <button type="button" class="fd-portfolio-modal-close" data-crop-cancel aria-label="Batal">×</button>
+                    </div>
+                    <p class="fd-muted" id="fdCropRatioLabel">Pilih frame video dan atur crop thumbnail.</p>
+                    <div class="fd-crop-video-wrap" id="fdCropVideoWrap" hidden>
+                        <video id="fdCropVideoPlayer" controls playsinline preload="metadata"></video>
+                        <div class="fd-crop-video-row">
+                            <label for="fdCropVideoSeek">Pilih detik untuk thumbnail</label>
+                            <span id="fdCropVideoTime">00:00 / 00:00</span>
+                        </div>
+                        <input id="fdCropVideoSeek" type="range" min="0" max="0" step="0.05" value="0">
+                        <button type="button" class="fd-button" id="fdCropDifferentThumbnail">Upload Different Thumbnail</button>
+                        <input type="file" id="fdCropDifferentThumbnailInput" accept=".jpg,.jpeg,.png,.webp" hidden>
+                    </div>
+                    <div class="fd-crop-stage"><canvas id="fdCropCanvas" width="900" height="600"></canvas></div>
+                    <div class="fd-crop-controls">
+                        <label class="fd-help" for="fdCropZoom">Zoom crop</label>
+                        <input id="fdCropZoom" type="range" min="1" max="3" step="0.01" value="1">
+                        <div class="fd-submit-row">
+                            <button type="button" class="fd-button" data-crop-cancel>Batal</button>
+                            <button type="button" class="fd-button primary" id="fdCropConfirm">Gunakan Crop</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     @endif
 
@@ -917,8 +1093,26 @@
                         <input class="fd-input" id="fdStatusNote" name="status_note" type="text" maxlength="500" value="{{ old('status_note', $settings?->status_note ?? '') }}" placeholder="Contoh: Estimasi buka lagi minggu depan.">
                     </div>
                     <div class="fd-field">
-                        <label for="fdMaxSlots">Maksimal Slot Antrian Aktif</label>
+                        <label for="fdMaxSlots">Maksimal Komisi Sedang Dikerjakan</label>
                         <input class="fd-input" id="fdMaxSlots" name="max_slots" type="number" min="1" max="50" value="{{ old('max_slots', $settings?->max_slots ?? 5) }}" required>
+                        <small class="fd-muted">Hanya komisi Work in Progress yang menggunakan slot. Pesanan Pending dan Accepted menunggu slot tidak dihitung.</small>
+                    </div>
+                </div>
+
+                <div class="fd-form-grid">
+                    <div class="fd-field">
+                        <label for="fdCancellationPolicy">Kebijakan Pembatalan Klien</label>
+                        <select class="fd-select" id="fdCancellationPolicy" name="cancellation_policy" required>
+                            <option value="before_accepted" @selected(old('cancellation_policy', $settings?->cancellation_policy ?? 'before_accepted') === 'before_accepted')>Before Accepted</option>
+                            <option value="after_accepted" @selected(old('cancellation_policy', $settings?->cancellation_policy ?? 'before_accepted') === 'after_accepted')>After Accepted (sebelum WIP)</option>
+                            <option value="work_in_progress" @selected(old('cancellation_policy', $settings?->cancellation_policy ?? 'before_accepted') === 'work_in_progress')>Work In Progress</option>
+                        </select>
+                        <small class="fd-muted">Pembatalan setelah diterima memerlukan persetujuanmu.</small>
+                    </div>
+                    <div class="fd-field">
+                        <label for="fdPortfolioLicensePrice">Harga Lisensi Publikasi / Penggunaan (IDR)</label>
+                        <input class="fd-input" id="fdPortfolioLicensePrice" name="portfolio_license_price_idr" type="number" min="0" step="1000" value="{{ old('portfolio_license_price_idr', $settings?->portfolio_license_price_idr ?? 0) }}">
+                        <small class="fd-muted">Isi 0 jika tidak menawarkan lisensi tambahan.</small>
                     </div>
                 </div>
 
@@ -1018,6 +1212,8 @@
 @push('scripts')
 <script>
 (() => {
+    const fdMusicAvatarUrl = @json($avatarUrl);
+    const fdMusicAvatarInitial = @json(mb_strtoupper(mb_substr($user->name, 0, 1)));
     // -----------------------------------------
     // Local auto-save untuk field teks non-sensitif
     // Sesuai perilaku dashboard di template React.
@@ -1367,6 +1563,7 @@
     const portfolioMediaHelp = document.getElementById('fdPortfolioMediaHelp');
     const portfolioMediaPreview = document.getElementById('fdPortfolioMediaPreview');
     let portfolioPreviewUrl = null;
+    let portfolioAspectPromise = Promise.resolve();
 
     const portfolioUploadRules = {
         foto: {
@@ -1443,62 +1640,596 @@
         portfolioMediaPreview.hidden = true;
     }
 
+    const portfolioThumbnailInput = document.getElementById('fdPortfolioThumbnail');
+    const portfolioThumbnailField = document.getElementById('fdThumbnailField');
+    const portfolioThumbnailLabel = document.getElementById('fdPortfolioThumbnailLabel');
+    const portfolioThumbnailHelp = document.getElementById('fdPortfolioThumbnailHelp');
+    const portfolioMusicCoverMaker = document.getElementById('fdMusicCoverMaker');
+    const cropModal = document.getElementById('fdCropModal');
+    if (cropModal && cropModal.parentElement !== document.body) document.body.appendChild(cropModal);
+    function syncPortfolioModalLock() {
+        document.body.classList.toggle('fd-modal-open', Boolean(document.querySelector('.fd-portfolio-modal.open')));
+    }
+    const cropCanvas = document.getElementById('fdCropCanvas');
+    const cropContext = cropCanvas?.getContext('2d');
+    const cropZoom = document.getElementById('fdCropZoom');
+    const cropConfirm = document.getElementById('fdCropConfirm');
+    const portfolioAspectInput = document.getElementById('fdPortfolioAspectRatio');
+    let cropState = null;
+    let cropPending = false;
+
+    function setInputFile(input, file) {
+        if (!input || !file) return;
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+    }
+
+    const cropVideoWrap = document.getElementById('fdCropVideoWrap');
+    const cropVideoPlayer = document.getElementById('fdCropVideoPlayer');
+    const cropVideoSeek = document.getElementById('fdCropVideoSeek');
+    const cropVideoTime = document.getElementById('fdCropVideoTime');
+    const cropDifferentThumbnailButton = document.getElementById('fdCropDifferentThumbnail');
+    const cropDifferentThumbnailInput = document.getElementById('fdCropDifferentThumbnailInput');
+
+    function formatMediaTime(seconds) {
+        const safe = Math.max(0, Number(seconds) || 0);
+        const minutes = Math.floor(safe / 60);
+        const secs = Math.floor(safe % 60);
+        return `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateCropVideoTime() {
+        if (!cropVideoPlayer || !cropVideoSeek || !cropVideoTime) return;
+        const duration = Number.isFinite(cropVideoPlayer.duration) ? cropVideoPlayer.duration : 0;
+        cropVideoSeek.max = String(Math.max(0, duration));
+        cropVideoSeek.value = String(Math.min(duration || 0, cropVideoPlayer.currentTime || 0));
+        cropVideoTime.textContent = `${formatMediaTime(cropVideoPlayer.currentTime)} / ${formatMediaTime(duration)}`;
+        if (cropState?.source === cropVideoPlayer) drawCrop();
+    }
+
+    function drawCrop() {
+        if (!cropState || !cropContext || !cropCanvas) return;
+        const { source, ratio, zoom, offsetX, offsetY } = cropState;
+        if (source instanceof HTMLVideoElement && source.readyState < 2) return;
+        const sw = source.naturalWidth || source.videoWidth || source.width;
+        const sh = source.naturalHeight || source.videoHeight || source.height;
+        if (!sw || !sh) return;
+
+        let canvasWidth = 900;
+        let canvasHeight = 900 / ratio;
+        if (canvasHeight > 900) {
+            canvasHeight = 900;
+            canvasWidth = 900 * ratio;
+        }
+        cropCanvas.width = Math.round(canvasWidth);
+        cropCanvas.height = Math.round(canvasHeight);
+
+        const scale = Math.max(canvasWidth / sw, canvasHeight / sh) * zoom;
+        const drawWidth = sw * scale;
+        const drawHeight = sh * scale;
+        const maxOffsetX = Math.max(0, (drawWidth - canvasWidth) / 2);
+        const maxOffsetY = Math.max(0, (drawHeight - canvasHeight) / 2);
+        cropState.offsetX = Math.min(maxOffsetX, Math.max(-maxOffsetX, offsetX));
+        cropState.offsetY = Math.min(maxOffsetY, Math.max(-maxOffsetY, offsetY));
+        const x = (canvasWidth - drawWidth) / 2 + cropState.offsetX;
+        const y = (canvasHeight - drawHeight) / 2 + cropState.offsetY;
+        cropContext.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+        cropContext.drawImage(source, x, y, drawWidth, drawHeight);
+    }
+
+    function openCropEditor(source, targetInput, ratio, aspectInput, outputName, options = {}) {
+        if (!cropModal || !cropCanvas || !source) return;
+        const safeRatio = Math.min(10, Math.max(.1, Number(ratio) || 1));
+        cropPending = true;
+        cropState = {
+            source,
+            targetInput,
+            aspectInput,
+            ratio: safeRatio,
+            zoom: 1,
+            offsetX: 0,
+            offsetY: 0,
+            outputName: outputName || 'portfolio-thumbnail.webp',
+            pointer: null,
+            isVideoSource: Boolean(options.isVideoSource),
+            mediaInput: options.mediaInput || null,
+            sourceUrl: options.sourceUrl || null,
+            extraSourceUrls: []
+        };
+        if (cropZoom) cropZoom.value = '1';
+        if (cropVideoWrap) cropVideoWrap.hidden = !options.isVideoSource;
+        if (cropVideoPlayer) cropVideoPlayer.hidden = !options.isVideoSource;
+        if (cropVideoSeek) cropVideoSeek.hidden = !options.isVideoSource;
+        const videoTimeRow = cropVideoSeek?.previousElementSibling;
+        if (videoTimeRow) videoTimeRow.hidden = !options.isVideoSource;
+        const label = document.getElementById('fdCropRatioLabel');
+        if (label) label.textContent = options.isVideoSource
+            ? `Pilih detik pada video, lalu geser atau zoom frame. Rasio thumbnail ${safeRatio.toFixed(3)}:1.`
+            : `Sesuaikan crop thumbnail dengan rasio ${safeRatio.toFixed(3)}:1.`;
+        if (cropDifferentThumbnailInput) cropDifferentThumbnailInput.value = '';
+        if (options.isVideoSource) updateCropVideoTime();
+        drawCrop();
+        cropModal.classList.add('open');
+        cropModal.setAttribute('aria-hidden', 'false');
+        syncPortfolioModalLock();
+    }
+
+    function cleanupCropSources(state) {
+        if (!state) return;
+        if (cropVideoPlayer) {
+            cropVideoPlayer.pause();
+            cropVideoPlayer.onloadedmetadata = null;
+            cropVideoPlayer.onloadeddata = null;
+            cropVideoPlayer.onerror = null;
+            cropVideoPlayer.removeAttribute('src');
+            cropVideoPlayer.load();
+        }
+        [state.sourceUrl, ...(state.extraSourceUrls || [])].filter(Boolean).forEach(url => URL.revokeObjectURL(url));
+    }
+
+    function closeCropEditor(discardSource = true) {
+        if (!cropModal) return;
+        const state = cropState;
+        const targetInput = state?.targetInput;
+        cropModal.classList.remove('open');
+        cropModal.setAttribute('aria-hidden', 'true');
+        syncPortfolioModalLock();
+        cropState = null;
+        cropPending = false;
+        if (discardSource && targetInput) {
+            targetInput.value = '';
+            if (targetInput === portfolioMediaInput) clearPortfolioMediaPreview();
+        }
+        if (discardSource && state?.mediaInput) {
+            state.mediaInput.value = '';
+            if (state.mediaInput === portfolioMediaInput) clearPortfolioMediaPreview();
+        }
+        cleanupCropSources(state);
+    }
+
+    async function confirmCrop() {
+        if (!cropState || !cropCanvas) return;
+        const state = cropState;
+        const blob = await new Promise(resolve => cropCanvas.toBlob(resolve, 'image/webp', .92));
+        if (!blob) {
+            alert('Browser tidak dapat memproses crop thumbnail ini.');
+            return;
+        }
+        const output = new File([blob], state.outputName, { type: 'image/webp' });
+        setInputFile(state.targetInput, output);
+        if (state.aspectInput) state.aspectInput.value = String(state.ratio.toFixed(4));
+        closeCropEditor(false);
+        const hint = state.targetInput === portfolioThumbnailInput
+            ? document.getElementById('fdPortfolioMediaHelp')
+            : (state.targetInput === editThumbnailInput ? document.getElementById('fdPortfolioEditThumbnailHelp') : null);
+        if (hint) hint.textContent = 'Thumbnail video sudah dipilih dan siap diunggah.';
+        refreshMusicThumbnailPreview(state.targetInput);
+    }
+
+    function showPortfolioMediaPreview(file) {
+        if (!file || !portfolioMediaPreview) return;
+        clearPortfolioMediaPreview();
+        const kind = file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : 'image';
+        portfolioPreviewUrl = URL.createObjectURL(file);
+        portfolioMediaPreview.hidden = false;
+        let previewElement;
+        if (kind === 'video') {
+            previewElement = document.createElement('video');
+            previewElement.controls = true;
+            previewElement.preload = 'metadata';
+        } else if (kind === 'audio') {
+            previewElement = document.createElement('audio');
+            previewElement.controls = true;
+            previewElement.preload = 'metadata';
+        } else {
+            previewElement = document.createElement('img');
+            previewElement.alt = 'Pratinjau karya portofolio';
+        }
+        previewElement.src = portfolioPreviewUrl;
+        portfolioMediaPreview.appendChild(previewElement);
+    }
+
+    function setImageAspect(file, aspectInput) {
+        if (!file || !aspectInput) return Promise.resolve();
+        const url = URL.createObjectURL(file);
+        const image = new Image();
+        return new Promise(resolve => {
+            image.onload = () => {
+                aspectInput.value = String((image.naturalWidth / Math.max(1, image.naturalHeight)).toFixed(4));
+                URL.revokeObjectURL(url);
+                resolve();
+            };
+            image.onerror = () => {
+                URL.revokeObjectURL(url);
+                resolve();
+            };
+            image.src = url;
+        });
+    }
+
+    function openVideoPosterCrop(file, targetInput, aspectInput, mediaInput = null) {
+        if (!cropVideoPlayer) return;
+        cropPending = true;
+        const url = URL.createObjectURL(file);
+        cropVideoPlayer.pause();
+        cropVideoPlayer.onloadeddata = () => {
+            const ratio = cropVideoPlayer.videoWidth / Math.max(1, cropVideoPlayer.videoHeight);
+            cropVideoPlayer.currentTime = 0;
+            openCropEditor(cropVideoPlayer, targetInput, ratio, aspectInput, 'portfolio-video-thumbnail.webp', {
+                isVideoSource: true,
+                mediaInput,
+                sourceUrl: url
+            });
+            if (aspectInput) aspectInput.value = String(ratio.toFixed(4));
+            updateCropVideoTime();
+        };
+        cropVideoPlayer.onerror = () => {
+            URL.revokeObjectURL(url);
+            cropPending = false;
+            if (targetInput) targetInput.value = '';
+            if (mediaInput) mediaInput.value = '';
+            if (mediaInput === portfolioMediaInput) clearPortfolioMediaPreview();
+            cropVideoPlayer.removeAttribute('src');
+            cropVideoPlayer.load();
+            alert('Video tidak dapat dibuka oleh browser untuk memilih frame thumbnail.');
+        };
+        cropVideoPlayer.src = url;
+        cropVideoPlayer.load();
+    }
+
+    function openDifferentVideoThumbnail(file) {
+        if (!file || !cropState) return;
+        if (!file.type.startsWith('image/')) {
+            alert('Thumbnail harus berupa file gambar.');
+            if (cropDifferentThumbnailInput) cropDifferentThumbnailInput.value = '';
+            return;
+        }
+        const url = URL.createObjectURL(file);
+        const image = new Image();
+        image.onload = () => {
+            if (!cropState) {
+                URL.revokeObjectURL(url);
+                return;
+            }
+            cropState.extraSourceUrls.push(url);
+            cropState.source = image;
+            cropState.isVideoSource = false;
+            if (cropVideoPlayer) { cropVideoPlayer.pause(); cropVideoPlayer.hidden = true; }
+            if (cropVideoWrap) cropVideoWrap.hidden = false;
+            if (cropVideoSeek) cropVideoSeek.hidden = true;
+            const videoTimeRow = cropVideoSeek?.previousElementSibling;
+            if (videoTimeRow) videoTimeRow.hidden = true;
+            const label = document.getElementById('fdCropRatioLabel');
+            if (label) label.textContent = `Thumbnail gambar akan dicrop mengikuti rasio video ${cropState.ratio.toFixed(3)}:1.`;
+            cropState.zoom = 1;
+            cropState.offsetX = 0;
+            cropState.offsetY = 0;
+            if (cropZoom) cropZoom.value = '1';
+            drawCrop();
+        };
+        image.onerror = () => {
+            URL.revokeObjectURL(url);
+            alert('Gambar thumbnail tidak dapat dibuka.');
+        };
+        image.src = url;
+    }
+
+    function currentMainSlug() {
+        return portfolioPairSelect?.selectedOptions[0]?.dataset.mainSlug || 'gambar';
+    }
+
+    function syncThumbnailFields(mainSlug, mediaKind = null) {
+        const isAudio = ['musik', 'audio'].includes(mainSlug);
+        if (portfolioThumbnailField) portfolioThumbnailField.hidden = !isAudio;
+        if (portfolioMusicCoverMaker) portfolioMusicCoverMaker.hidden = !isAudio;
+        if (portfolioThumbnailLabel) portfolioThumbnailLabel.textContent = 'Upload thumbnail musik sendiri (opsional)';
+        if (portfolioThumbnailHelp) portfolioThumbnailHelp.textContent = 'Upload langsung tanpa crop. Rasio thumbnail musik selalu 1:1.';
+        if (portfolioAspectInput && isAudio) portfolioAspectInput.value = '1';
+    }
+
+    function clearMusicCoverPreview(previewWrap, previewImage) {
+        if (previewImage?.dataset.objectUrl) {
+            URL.revokeObjectURL(previewImage.dataset.objectUrl);
+            delete previewImage.dataset.objectUrl;
+        }
+        if (previewWrap) previewWrap.hidden = true;
+    }
+
+    function setMusicCoverPreview(input, previewWrap, previewImage) {
+        if (!input?.files?.[0] || !previewWrap || !previewImage) return;
+        if (previewImage.dataset.objectUrl) URL.revokeObjectURL(previewImage.dataset.objectUrl);
+        const url = URL.createObjectURL(input.files[0]);
+        previewImage.dataset.objectUrl = url;
+        previewImage.src = url;
+        previewWrap.hidden = false;
+    }
+
+    function refreshMusicThumbnailPreview(input) {
+        if (input === portfolioThumbnailInput) {
+            setMusicCoverPreview(portfolioThumbnailInput, document.getElementById('fdMusicCoverPreview'), document.getElementById('fdMusicCoverPreviewImage'));
+        }
+    }
+
+    async function createMusicCover(input, aspectInput, styleSelect, textInput, previewWrap, previewImage, fallbackTitleInput) {
+        if (!input) return;
+        const canvas = document.createElement('canvas');
+        canvas.width = 900;
+        canvas.height = 900;
+        const ctx = canvas.getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 900, 900);
+        gradient.addColorStop(0, '#30365f');
+        gradient.addColorStop(.55, '#20243f');
+        gradient.addColorStop(1, '#10121e');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 900, 900);
+        ctx.fillStyle = 'rgba(255,255,255,.035)';
+        ctx.beginPath();
+        ctx.arc(450, 360, 270, 0, Math.PI * 2);
+        ctx.fill();
+
+        const style = styleSelect?.value || 'avatar';
+        const centerX = 450;
+        const centerY = 355;
+        const radius = 142;
+        if (style === 'avatar' && fdMusicAvatarUrl) {
+            try {
+                const avatar = new Image();
+                avatar.crossOrigin = 'anonymous';
+                await new Promise((resolve, reject) => {
+                    avatar.onload = resolve;
+                    avatar.onerror = reject;
+                    avatar.src = fdMusicAvatarUrl;
+                });
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+                ctx.clip();
+                const scale = Math.max((radius * 2) / avatar.naturalWidth, (radius * 2) / avatar.naturalHeight);
+                const width = avatar.naturalWidth * scale;
+                const height = avatar.naturalHeight * scale;
+                ctx.drawImage(avatar, centerX - width / 2, centerY - height / 2, width, height);
+                ctx.restore();
+            } catch (error) {
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,.12)';
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 150px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(fdMusicAvatarInitial || 'C', centerX, centerY);
+            }
+        } else {
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,.11)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,.25)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = '#f5f3ff';
+            ctx.font = '150px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('♫', centerX, centerY + 7);
+        }
+
+        let coverText = (textInput?.value || '').trim();
+        if (!coverText) coverText = (fallbackTitleInput?.value || '').trim();
+        if (!coverText) coverText = 'CREATIVO MUSIC';
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,.4)';
+        ctx.shadowBlur = 12;
+        ctx.font = '800 42px Inter, Arial, sans-serif';
+        const words = coverText.split(/\s+/);
+        const lines = [];
+        let line = '';
+        words.forEach(word => {
+            const candidate = line ? `${line} ${word}` : word;
+            if (ctx.measureText(candidate).width > 760 && line) {
+                lines.push(line);
+                line = word;
+            } else line = candidate;
+        });
+        if (line) lines.push(line);
+        const visibleLines = lines.slice(0, 2);
+        visibleLines.forEach((text, index) => ctx.fillText(text, centerX, 650 + (index * 54), 760));
+        ctx.shadowBlur = 0;
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .92));
+        if (!blob) {
+            alert('Browser tidak dapat membuat thumbnail musik.');
+            return;
+        }
+        setInputFile(input, new File([blob], 'music-cover.webp', { type: 'image/webp' }));
+        if (aspectInput) aspectInput.value = '1';
+        if (previewWrap && previewImage) {
+            if (previewImage.dataset.objectUrl) URL.revokeObjectURL(previewImage.dataset.objectUrl);
+            const url = URL.createObjectURL(blob);
+            previewImage.dataset.objectUrl = url;
+            previewImage.src = url;
+            previewWrap.hidden = false;
+        }
+    }
+
+    if (cropVideoPlayer) {
+        cropVideoPlayer.addEventListener('timeupdate', updateCropVideoTime);
+        cropVideoPlayer.addEventListener('seeked', updateCropVideoTime);
+    }
+    cropVideoSeek?.addEventListener('input', () => {
+        if (cropVideoPlayer && Number.isFinite(Number(cropVideoSeek.value))) {
+            cropVideoPlayer.currentTime = Number(cropVideoSeek.value);
+        }
+    });
+    cropDifferentThumbnailButton?.addEventListener('click', () => cropDifferentThumbnailInput?.click());
+    cropDifferentThumbnailInput?.addEventListener('change', () => openDifferentVideoThumbnail(cropDifferentThumbnailInput.files?.[0]));
+
+    if (cropZoom) {
+        cropZoom.addEventListener('input', () => {
+            if (!cropState) return;
+            cropState.zoom = Number(cropZoom.value) || 1;
+            drawCrop();
+        });
+    }
+
+    cropConfirm?.addEventListener('click', confirmCrop);
+    cropModal?.querySelectorAll('[data-crop-cancel]').forEach(button => {
+        button.addEventListener('click', closeCropEditor);
+    });
+
+    if (cropCanvas) {
+        cropCanvas.addEventListener('pointerdown', event => {
+            if (!cropState) return;
+            cropState.pointer = { x: event.clientX, y: event.clientY };
+            cropCanvas.setPointerCapture(event.pointerId);
+        });
+        cropCanvas.addEventListener('pointermove', event => {
+            if (!cropState?.pointer) return;
+            const rect = cropCanvas.getBoundingClientRect();
+            const scaleX = cropCanvas.width / Math.max(1, rect.width);
+            const scaleY = cropCanvas.height / Math.max(1, rect.height);
+            cropState.offsetX += (event.clientX - cropState.pointer.x) * scaleX;
+            cropState.offsetY += (event.clientY - cropState.pointer.y) * scaleY;
+            cropState.pointer = { x: event.clientX, y: event.clientY };
+            drawCrop();
+        });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => {
+            cropCanvas.addEventListener(name, () => { if (cropState) cropState.pointer = null; });
+        });
+    }
+
     if (portfolioPairSelect) {
         portfolioPairSelect.addEventListener('change', () => {
             updatePortfolioMediaRules(true);
+            portfolioAspectPromise = Promise.resolve();
+            if (portfolioThumbnailInput) portfolioThumbnailInput.value = '';
+            clearMusicCoverPreview(document.getElementById('fdMusicCoverPreview'), document.getElementById('fdMusicCoverPreviewImage'));
+            const slug = currentMainSlug();
+            syncThumbnailFields(slug);
+            if (portfolioAspectInput) portfolioAspectInput.value = ['musik', 'audio'].includes(slug) ? '1' : '1.5';
         });
-
         updatePortfolioMediaRules(false);
+        syncThumbnailFields(currentMainSlug());
     }
 
     if (portfolioMediaInput && portfolioMediaPreview) {
         portfolioMediaInput.addEventListener('change', () => {
             clearPortfolioMediaPreview();
-
             const file = portfolioMediaInput.files?.[0];
             if (!file) return;
-
-            const kind = file.type.startsWith('video/')
-                ? 'video'
-                : file.type.startsWith('audio/')
-                    ? 'audio'
-                    : file.type.startsWith('image/')
-                        ? 'image'
-                        : null;
-
+            const kind = file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : file.type.startsWith('image/') ? 'image' : null;
             const selectedKind = portfolioMediaInput.dataset.mediaKind;
-            const allowed = selectedKind === 'mixed'
-                ? ['image', 'video'].includes(kind)
-                : kind === selectedKind;
-
+            const allowed = selectedKind === 'mixed' ? ['image', 'video'].includes(kind) : kind === selectedKind;
             if (!allowed) {
                 portfolioMediaInput.value = '';
                 alert('Jenis file tidak sesuai dengan kategori Main yang dipilih.');
                 return;
             }
 
-            portfolioPreviewUrl = URL.createObjectURL(file);
-            portfolioMediaPreview.hidden = false;
-
-            let previewElement;
-
+            if (portfolioThumbnailInput) portfolioThumbnailInput.value = '';
+            portfolioAspectPromise = Promise.resolve();
+            clearMusicCoverPreview(document.getElementById('fdMusicCoverPreview'), document.getElementById('fdMusicCoverPreviewImage'));
+            const mainSlug = currentMainSlug();
+            syncThumbnailFields(mainSlug, kind);
             if (kind === 'video') {
-                previewElement = document.createElement('video');
-                previewElement.controls = true;
-                previewElement.preload = 'metadata';
-            } else if (kind === 'audio') {
-                previewElement = document.createElement('audio');
-                previewElement.controls = true;
-                previewElement.preload = 'metadata';
-            } else {
-                previewElement = document.createElement('img');
-                previewElement.alt = 'Pratinjau karya portofolio';
+                openVideoPosterCrop(file, portfolioThumbnailInput, portfolioAspectInput, portfolioMediaInput);
+                showPortfolioMediaPreview(file);
+                return;
             }
-
-            previewElement.src = portfolioPreviewUrl;
-            portfolioMediaPreview.appendChild(previewElement);
+            if (kind === 'audio') {
+                portfolioAspectPromise = Promise.resolve();
+                if (portfolioAspectInput) portfolioAspectInput.value = '1';
+                showPortfolioMediaPreview(file);
+                return;
+            }
+            if (kind === 'image') {
+                portfolioAspectPromise = setImageAspect(file, portfolioAspectInput);
+                showPortfolioMediaPreview(file);
+            } else {
+                portfolioAspectPromise = Promise.resolve();
+            }
         });
     }
+
+    portfolioThumbnailInput?.addEventListener('change', () => {
+        const file = portfolioThumbnailInput.files?.[0];
+        if (!file) return;
+        const slug = currentMainSlug();
+        if (['musik', 'audio'].includes(slug)) {
+            if (!file.type.startsWith('image/')) {
+                portfolioThumbnailInput.value = '';
+                alert('Thumbnail musik harus berupa gambar.');
+                return;
+            }
+            if (portfolioAspectInput) portfolioAspectInput.value = '1';
+            refreshMusicThumbnailPreview(portfolioThumbnailInput);
+            return;
+        }
+        if (file.type.startsWith('image/')) {
+            // This input is used only by non-video animation media; keep its native ratio.
+            setImageAspect(file, portfolioAspectInput);
+        }
+    });
+
+    document.getElementById('fdCreateMusicCover')?.addEventListener('click', () => {
+        createMusicCover(
+            portfolioThumbnailInput,
+            portfolioAspectInput,
+            document.getElementById('fdMusicCoverStyle'),
+            document.getElementById('fdMusicCoverText'),
+            document.getElementById('fdMusicCoverPreview'),
+            document.getElementById('fdMusicCoverPreviewImage'),
+            document.getElementById('fdPortfolioTitle')
+        );
+    });
+
+    // Edit hanya mengubah metadata dan thumbnail opsional; file media utama tetap.
+    const editThumbnailInput = document.getElementById('fdPortfolioEditThumbnail');
+    const editAspectInput = document.getElementById('fdPortfolioEditAspectRatio');
+    const editThumbnailField = document.getElementById('fdPortfolioEditThumbnailField');
+    const editMusicCoverMaker = document.getElementById('fdEditMusicCoverMaker');
+
+    function editMainSlug() {
+        return document.getElementById('fdPortfolioEditPair')?.selectedOptions[0]?.dataset.mainSlug || '';
+    }
+
+    function syncEditThumbnailFields() {
+        const slug = editMainSlug();
+        const isAudio = ['audio', 'musik'].includes(slug);
+        if (editThumbnailField) editThumbnailField.hidden = !isAudio;
+        if (editMusicCoverMaker) editMusicCoverMaker.hidden = !isAudio;
+        if (isAudio && editAspectInput) editAspectInput.value = '1';
+    }
+
+    editThumbnailInput?.addEventListener('change', () => {
+        const file = editThumbnailInput.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            editThumbnailInput.value = '';
+            alert('Thumbnail harus berupa gambar.');
+            return;
+        }
+        if (['audio', 'musik'].includes(editMainSlug()) && editAspectInput) {
+            editAspectInput.value = '1';
+            setMusicCoverPreview(editThumbnailInput, document.getElementById('fdEditMusicCoverPreview'), document.getElementById('fdEditMusicCoverPreviewImage'));
+        }
+    });
+
+    document.getElementById('fdCreateEditMusicCover')?.addEventListener('click', () => {
+        createMusicCover(
+            editThumbnailInput,
+            editAspectInput,
+            document.getElementById('fdEditMusicCoverStyle'),
+            document.getElementById('fdEditMusicCoverText'),
+            document.getElementById('fdEditMusicCoverPreview'),
+            document.getElementById('fdEditMusicCoverPreviewImage'),
+            document.getElementById('fdPortfolioEditTitleInput')
+        );
+    });
 
     // -----------------------------------------
     // Portfolio upload tanpa refresh + progress
@@ -1600,77 +2331,70 @@
             const card = document.createElement('article');
             card.className = 'fd-work-card';
             card.dataset.portfolioId = item.id;
+            card.dataset.title = item.title || '';
+            card.dataset.description = item.description || '';
+            card.dataset.mainCategoryId = item.main_category_id || '';
+            card.dataset.subCategoryId = item.sub_category_id || '';
+            card.dataset.visibility = item.visibility || 'public';
+            card.dataset.aspectRatio = item.aspect_ratio || 1;
+            card.dataset.sensitive = item.is_sensitive ? '1' : '0';
+            card.dataset.updateUrl = item.update_url || '';
+            card.dataset.mediaType = item.media_type || '';
+            card.dataset.mainSlug = item.main_slug || '';
 
-            const mediaBox = document.createElement('div');
-            mediaBox.className = 'fd-work-image';
-
-            const body = document.createElement('div');
-            body.className = 'fd-work-body';
-
-            const category = document.createElement('div');
-            category.className = 'fd-work-category';
-            category.textContent = `${item.main_category || 'Kategori'} – ${item.sub_category || 'Subkategori'}`;
-
-            const title = document.createElement('h3');
-            title.className = 'fd-work-title';
-            title.textContent = item.title || 'Karya baru';
-
-            if (item.is_sensitive) {
-                const sensitive = document.createElement('span');
-                sensitive.className = 'fd-sensitive-label';
-                sensitive.textContent = 'Konten Sensitif';
-                body.append(category, title, sensitive);
-            } else {
-                body.append(category, title);
-            }
-
-            if (item.description) {
-                const description = document.createElement('p');
-                description.className = 'fd-work-description';
-                description.textContent = item.description;
-                body.appendChild(description);
-            }
-
-            const status = document.createElement('p');
-            status.className = 'fd-work-description';
-            status.dataset.mediaStatus = '1';
-            status.textContent = 'Menunggu pemrosesan...';
-
-            const footer = document.createElement('div');
-            footer.className = 'fd-work-footer';
-
-            const date = document.createElement('span');
-            date.className = 'fd-small-meta';
-            date.textContent = 'Baru saja';
-
+            const menu = document.createElement('details');
+            menu.className = 'fd-portfolio-card-menu';
+            const summary = document.createElement('summary');
+            summary.textContent = '⋮';
+            summary.setAttribute('aria-label', 'Kelola karya');
+            const menuContent = document.createElement('div');
+            menuContent.className = 'fd-portfolio-card-menu-content';
+            const editButton = document.createElement('button');
+            editButton.type = 'button';
+            editButton.textContent = 'Edit';
+            editButton.dataset.editPortfolio = '1';
             const deleteForm = document.createElement('form');
             deleteForm.method = 'POST';
             deleteForm.action = item.delete_url || '#';
+            const deleteToken = document.createElement('input');
+            deleteToken.type = 'hidden';
+            deleteToken.name = '_token';
+            deleteToken.value = fdUploadForm.querySelector('[name="_token"]')?.value || '';
+            const deleteMethod = document.createElement('input');
+            deleteMethod.type = 'hidden';
+            deleteMethod.name = '_method';
+            deleteMethod.value = 'DELETE';
+            const deleteButton = document.createElement('button');
+            deleteButton.type = 'submit';
+            deleteButton.className = 'danger';
+            deleteButton.textContent = 'Hapus';
             deleteForm.addEventListener('submit', event => {
                 if (!confirm('Hapus karya ini dari portofolio?')) event.preventDefault();
             });
+            deleteForm.append(deleteToken, deleteMethod, deleteButton);
+            menuContent.append(editButton, deleteForm);
+            menu.append(summary, menuContent);
 
-            const csrf = document.createElement('input');
-            csrf.type = 'hidden';
-            csrf.name = '_token';
-            csrf.value = fdUploadForm.querySelector('[name="_token"]')?.value || '';
+            const visibility = document.createElement('span');
+            visibility.className = 'fd-work-visibility';
+            visibility.textContent = item.visibility === 'private' ? 'Pribadi' : item.visibility === 'unlisted' ? 'Tidak publik' : 'Publik';
 
-            const method = document.createElement('input');
-            method.type = 'hidden';
-            method.name = '_method';
-            method.value = 'DELETE';
+            const mediaBox = document.createElement('div');
+            mediaBox.className = 'fd-work-image';
+            mediaBox.style.aspectRatio = String(item.aspect_ratio || 1.5);
+            const caption = document.createElement('div');
+            caption.className = 'fd-work-caption';
+            const captionText = document.createElement('span');
+            captionText.textContent = item.title || 'Karya baru';
+            caption.appendChild(captionText);
+            mediaBox.appendChild(caption);
 
-            const deleteButton = document.createElement('button');
-            deleteButton.type = 'submit';
-            deleteButton.className = 'fd-button danger';
-            deleteButton.style.minHeight = '31px';
-            deleteButton.style.padding = '0 9px';
-            deleteButton.textContent = 'Hapus';
-
-            deleteForm.append(csrf, method, deleteButton);
-            footer.append(date, deleteForm);
-            body.append(status, footer);
-            card.append(mediaBox, body);
+            const status = document.createElement('span');
+            status.className = 'fd-work-status';
+            status.dataset.mediaStatus = '1';
+            status.textContent = 'Menunggu pemrosesan...';
+            status.hidden = false;
+            card.append(menu, visibility, mediaBox, status);
 
             if (fdPortfolioEmpty) fdPortfolioEmpty.hidden = true;
             if (fdPortfolioGrid) {
@@ -1678,52 +2402,52 @@
                 fdPortfolioGrid.prepend(card);
             }
             fdUpdatePortfolioCount();
-
             return { card, mediaBox, status };
         }
 
         function fdUpdatePortfolioCard(elements, item) {
-            const { mediaBox, status } = elements;
-            mediaBox.innerHTML = '';
-
-            if (item.media_url) {
-                let media;
-
-                if (item.media_type === 'video') {
-                    media = document.createElement('video');
-                    media.controls = true;
-                    media.preload = 'metadata';
-                } else if (item.media_type === 'audio') {
-                    media = document.createElement('audio');
-                    media.controls = true;
-                    media.preload = 'metadata';
-                } else {
-                    media = document.createElement('img');
-                    media.alt = item.title || 'Karya portofolio';
-                }
-
-                if (media.tagName === 'VIDEO' || media.tagName === 'AUDIO') {
-                    const source = document.createElement('source');
-                    source.src = item.media_url;
-                    if (item.mime_type) source.type = item.mime_type;
-                    media.appendChild(source);
-                } else {
-                    media.src = item.media_url;
-                }
-
-                mediaBox.appendChild(media);
-            }
-
-            if (item.processing_status === 'ready') {
-                status.textContent = item.processing_error
-                    || 'Media berhasil disimpan dan siap ditampilkan.';
-                status.style.color = '#54ca84';
-            } else if (item.processing_status === 'failed') {
-                status.textContent = 'Optimasi gagal. File asli tetap dipertahankan.';
-                status.style.color = '#ff8588';
+            const { mediaBox, status, card } = elements;
+            const caption = mediaBox.querySelector('.fd-work-caption');
+            mediaBox.querySelectorAll('img,.fd-audio-cover,.fd-video-cover').forEach(node => node.remove());
+            mediaBox.style.aspectRatio = String(item.aspect_ratio || card.dataset.aspectRatio || 1.5);
+            card.dataset.aspectRatio = String(item.aspect_ratio || card.dataset.aspectRatio || 1.5);
+            if (item.thumbnail_url || (item.media_type === 'image' && item.media_url)) {
+                const thumbnail = document.createElement('img');
+                thumbnail.src = item.thumbnail_url || item.media_url;
+                thumbnail.alt = item.title || 'Thumbnail karya portofolio';
+                mediaBox.insertBefore(thumbnail, caption || null);
+            } else if (item.media_type === 'audio') {
+                mediaBox.style.aspectRatio = '1 / 1';
+                const cover = document.createElement('div');
+                cover.className = 'fd-audio-cover';
+                const note = document.createElement('span');
+                note.textContent = '♫';
+                cover.appendChild(note);
+                mediaBox.insertBefore(cover, caption || null);
             } else {
-                status.textContent = 'Media sedang diproses di server...';
-                status.style.color = '';
+                const cover = document.createElement('div');
+                cover.className = 'fd-video-cover';
+                const play = document.createElement('span');
+                play.textContent = '▶';
+                cover.appendChild(play);
+                mediaBox.insertBefore(cover, caption || null);
+            }
+            if (caption) {
+                const captionText = caption.querySelector('span');
+                if (captionText) captionText.textContent = item.title || 'Karya baru';
+            }
+            if (status) {
+                if (item.processing_status === 'ready') {
+                    status.hidden = true;
+                } else if (item.processing_status === 'failed') {
+                    status.hidden = false;
+                    status.textContent = 'Optimasi gagal';
+                    status.style.color = '#ff8588';
+                } else {
+                    status.hidden = false;
+                    status.textContent = 'Memproses';
+                    status.style.color = '#fff';
+                }
             }
         }
 
@@ -1796,9 +2520,13 @@
             fdProgressDetail.textContent = 'Pemrosesan belum selesai. Periksa kembali statusnya nanti.';
         }
 
-        fdUploadForm.addEventListener('submit', event => {
+        fdUploadForm.addEventListener('submit', async event => {
             event.preventDefault();
             if (fdUploading) return;
+            if (cropPending) {
+                fdShowUploadFeedback('Selesaikan crop thumbnail terlebih dahulu.');
+                return;
+            }
 
             const file = portfolioMediaInput.files?.[0];
             if (!file) {
@@ -1811,6 +2539,13 @@
                 return;
             }
 
+            const isVideoUpload = file.type.startsWith('video/');
+            if (isVideoUpload && !portfolioThumbnailInput?.files?.[0]) {
+                fdShowUploadFeedback('Pilih frame video atau upload thumbnail pengganti di menu crop terlebih dahulu.');
+                return;
+            }
+
+            await portfolioAspectPromise;
             const submitButton = fdUploadForm.querySelector('button[type="submit"]');
             if (!submitButton) return;
 
@@ -1931,6 +2666,119 @@
     }
 
     // -----------------------------------------
+    // Portfolio edit/delete management menu
+    // -----------------------------------------
+    const editModal = document.getElementById('fdPortfolioEditModal');
+    const editForm = document.getElementById('fdPortfolioEditForm');
+    if (editModal && editModal.parentElement !== document.body) document.body.appendChild(editModal);
+    let editPreviousFocus = null;
+
+    function closePortfolioEdit() {
+        if (!editModal?.classList.contains('open')) return;
+        editModal.classList.remove('open');
+        editModal.setAttribute('aria-hidden', 'true');
+        syncPortfolioModalLock();
+        editPreviousFocus?.focus?.();
+        editPreviousFocus = null;
+    }
+
+    const editPairSelect = document.getElementById('fdPortfolioEditPair');
+    editPairSelect?.addEventListener('change', () => {
+        const [mainId, subId] = editPairSelect.value.split(':');
+        document.getElementById('fdPortfolioEditMainCategory').value = mainId || '';
+        document.getElementById('fdPortfolioEditSubCategory').value = subId || '';
+        const mainSlug = editPairSelect.selectedOptions[0]?.dataset.mainSlug || '';
+        const editThumbnailField = document.getElementById('fdPortfolioEditThumbnailField');
+        if (editThumbnailField) editThumbnailField.hidden = ['foto', 'gambar'].includes(mainSlug);
+        syncEditThumbnailFields();
+        if (['audio', 'musik'].includes(mainSlug)) {
+            document.getElementById('fdPortfolioEditAspectRatio').value = '1';
+        }
+    });
+
+    editForm?.addEventListener('submit', (event) => {
+        const [mainId, subId] = editPairSelect?.value.split(':') || [];
+        document.getElementById('fdPortfolioEditMainCategory').value = mainId || '';
+        document.getElementById('fdPortfolioEditSubCategory').value = subId || '';
+        if (cropPending) {
+            event.preventDefault();
+            alert('Selesaikan crop terlebih dahulu sebelum menyimpan perubahan.');
+            return;
+        }
+        if (editForm.action.endsWith('#')) {
+            event.preventDefault();
+            alert('Pilih karya yang ingin diedit terlebih dahulu.');
+        }
+    });
+
+    document.addEventListener('click', event => {
+        const editButton = event.target.closest('[data-edit-portfolio]');
+        if (editButton) {
+            const card = editButton.closest('.fd-work-card');
+            if (!card || !editForm || !editModal) return;
+            editForm.action = card.dataset.updateUrl || '#';
+            editForm.dataset.updateUrl = card.dataset.updateUrl || '';
+            document.getElementById('fdPortfolioEditTitleInput').value = card.dataset.title || '';
+            document.getElementById('fdPortfolioEditDescription').value = card.dataset.description || '';
+            document.getElementById('fdPortfolioEditVisibility').value = card.dataset.visibility || 'public';
+            document.getElementById('fdPortfolioEditAspectRatio').value = card.dataset.aspectRatio || '1';
+            document.getElementById('fdPortfolioEditSensitive').checked = card.dataset.sensitive === '1';
+            const pair = `${card.dataset.mainCategoryId}:${card.dataset.subCategoryId}`;
+            document.getElementById('fdPortfolioEditPair').value = pair;
+            const [mainId, subId] = pair.split(':');
+            document.getElementById('fdPortfolioEditMainCategory').value = mainId || '';
+            document.getElementById('fdPortfolioEditSubCategory').value = subId || '';
+            const editPairSelect = document.getElementById('fdPortfolioEditPair');
+            const currentMediaKind = card.dataset.mediaType || '';
+            const supportedKinds = {
+                foto: ['image'],
+                gambar: ['image'],
+                video: ['video'],
+                animasi: ['image', 'video'],
+                audio: ['audio'],
+                musik: ['audio']
+            };
+            Array.from(editPairSelect?.options || []).forEach(option => {
+                const isCurrentPair = option.value === pair;
+                const supported = supportedKinds[option.dataset.mainSlug] || [];
+                option.disabled = !isCurrentPair && (
+                    currentMediaKind === 'mixed'
+                        ? option.dataset.mainSlug !== 'animasi'
+                        : !supported.includes(currentMediaKind)
+                );
+            });
+            if (editThumbnailInput) editThumbnailInput.value = '';
+            const editPreview = document.getElementById('fdEditMusicCoverPreview');
+            const editPreviewImage = document.getElementById('fdEditMusicCoverPreviewImage');
+            if (editPreviewImage?.dataset.objectUrl) URL.revokeObjectURL(editPreviewImage.dataset.objectUrl);
+            if (editPreview) editPreview.hidden = true;
+            syncEditThumbnailFields();
+            const editMusicCoverText = document.getElementById('fdEditMusicCoverText');
+            if (editMusicCoverText) editMusicCoverText.value = card.dataset.title || '';
+            editPreviousFocus = document.activeElement;
+            editModal.classList.add('open');
+            editModal.setAttribute('aria-hidden', 'false');
+            syncPortfolioModalLock();
+            requestAnimationFrame(() => editModal.querySelector('input[name="title"]')?.focus());
+            event.preventDefault();
+            return;
+        }
+
+        if (event.target.closest('[data-close-portfolio-edit]') || event.target === editModal) {
+            closePortfolioEdit();
+        }
+
+        const menu = event.target.closest('.fd-portfolio-card-menu');
+        document.querySelectorAll('.fd-portfolio-card-menu[open]').forEach(openMenu => {
+            if (openMenu !== menu) openMenu.removeAttribute('open');
+        });
+    }, { signal: window.creativoPageController?.signal });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closePortfolioEdit();
+    }, { signal: window.creativoPageController?.signal });
+
+    // -----------------------------------------
     // Pricing addon builder
     // -----------------------------------------
     const addAddonButton = document.getElementById('fdAddAddon');
@@ -2004,6 +2852,36 @@
                     : 'Komisi ditutup sementara';
             }
         });
+    }
+})();
+</script>
+@endpush
+
+
+@push('scripts')
+<script>
+(() => {
+    const params = new URLSearchParams(window.location.search);
+    const editId = params.get('edit_item');
+    if (!editId) return;
+
+    const openPortfolioEditor = () => {
+        const card = Array.from(document.querySelectorAll('.fd-work-card[data-portfolio-id]'))
+            .find((item) => String(item.dataset.portfolioId) === String(editId));
+        const editButton = card?.querySelector('[data-edit-portfolio]');
+        if (!editButton) return;
+
+        editButton.click();
+        params.delete('edit_item');
+        const query = params.toString();
+        const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
+        window.history.replaceState(window.history.state, '', nextUrl);
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(openPortfolioEditor), { once: true });
+    } else {
+        requestAnimationFrame(() => requestAnimationFrame(openPortfolioEditor));
     }
 })();
 </script>

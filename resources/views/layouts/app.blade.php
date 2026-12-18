@@ -487,27 +487,31 @@
             overflow: hidden;
         }
 
-        html.sidebar-collapsed .freelancer-group[open] .freelancer-sub {
+        /* Flyout is portalled to <body> while the sidebar is collapsed. */
+        .freelancer-sub.freelancer-sub-flyout {
             position: fixed;
-
-            left: var(--sidebar-folded);
-            top: var(--freelancer-flyout-top, 220px);
-
-            width: 220px;
-            z-index: 110;
-
+            z-index: 2147483647;
+            width: 230px;
+            max-height: calc(100vh - 24px);
+            overflow-y: auto;
             margin: 0;
             padding: 9px;
-
-            background: var(--bg-surface);
-
             border: 1px solid var(--border);
             border-radius: 13px;
-
-            box-shadow: 0 8px 25px rgba(0, 0, 0, .35);
+            border-left: 1px solid var(--border);
+            background: var(--bg-surface);
+            box-shadow: 0 14px 38px rgba(0, 0, 0, .48);
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+            will-change: left, top;
+            transition:
+                left .30s cubic-bezier(.22, 1, .36, 1),
+                top .30s cubic-bezier(.22, 1, .36, 1),
+                opacity .18s ease,
+                transform .30s cubic-bezier(.22, 1, .36, 1);
         }
 
-        html.sidebar-collapsed .freelancer-sub a {
+        .freelancer-sub.freelancer-sub-flyout a {
             white-space: nowrap;
         }
 
@@ -814,11 +818,113 @@
         ===================================== */
 
         .page-content {
-            width: 100%;
-            max-width: 1500px;
+            width: min(1360px, calc(100vw - 320px));
+            max-width: none;
 
             margin: 0 auto;
-            padding: 27px 30px 40px;
+            padding: 27px clamp(20px, 2.6vw, 36px) 40px;
+        }
+
+        /* Shared sticky tabs: remain just below the fixed-height topbar. */
+        .creativo-sticky-tabs {
+            position: sticky;
+            top: 66px;
+            z-index: 19;
+            background: var(--bg-canvas);
+            scroll-margin-top: 78px;
+        }
+
+        #creativo-page-content {
+            min-width: 0;
+            transition: opacity .16s ease, transform .16s ease;
+        }
+
+        #creativo-page-content.is-leaving {
+            opacity: .18;
+            transform: translateY(5px);
+            pointer-events: none;
+        }
+
+        #creativo-page-content.is-entering {
+            opacity: 0;
+            transform: translateY(7px);
+        }
+
+        #creativo-page-content.is-entering.is-ready {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (max-width: 700px) {
+            .creativo-sticky-tabs {
+                top: 57px;
+                scroll-margin-top: 69px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #creativo-page-content {
+                transition: none !important;
+            }
+        }
+
+        /* Real moving tab indicator + persistent pill indicator on dashboard tabs. */
+        [data-creativo-tab-nav] {
+            position: relative;
+        }
+
+        [data-creativo-tab-nav] .creativo-tab-indicator {
+            position: absolute;
+            left: 0;
+            z-index: 3;
+            display: block;
+            padding: 0;
+            margin: 0;
+            border: 0;
+            border-radius: 999px;
+            background: var(--primary);
+            pointer-events: none;
+            will-change: transform, width;
+            transition:
+                transform 460ms cubic-bezier(.22, 1, .36, 1),
+                width 460ms cubic-bezier(.22, 1, .36, 1),
+                height 460ms cubic-bezier(.22, 1, .36, 1);
+        }
+
+        [data-creativo-tab-nav] .creativo-tab-indicator.is-pill {
+            z-index: 0;
+            border-radius: 30px;
+        }
+
+        [data-creativo-tab-nav].fd-tabs .fd-tab {
+            position: relative;
+            z-index: 1;
+            transition:
+                color 240ms ease,
+                background-color 240ms ease,
+                border-color 240ms ease;
+        }
+
+        [data-creativo-tab-nav].fd-tabs .fd-tab.active {
+            background: transparent !important;
+            border-color: transparent !important;
+            color: #fff !important;
+        }
+
+        [data-creativo-tab-nav].creativo-tab-nav-ready .fpv-tab.active::after,
+        [data-creativo-tab-nav].creativo-tab-nav-ready .orders-tab.active::after,
+        [data-creativo-tab-nav].creativo-tab-nav-ready .incoming-tab.active::after {
+            opacity: 0 !important;
+        }
+
+        [data-creativo-tab-nav].creativo-tab-nav-ready .explore-tab.active {
+            border-bottom-color: transparent !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            [data-creativo-tab-nav] .creativo-tab-indicator {
+                transition: none !important;
+            }
         }
 
         .page-heading {
@@ -1071,6 +1177,7 @@
             }
 
             .page-content {
+                width: min(100%, calc(100vw - 270px));
                 padding: 22px 20px 35px;
             }
 
@@ -1121,6 +1228,8 @@
             }
 
             .page-content {
+                width: 100%;
+                max-width: none;
                 padding: 20px 15px 100px;
             }
 
@@ -1150,25 +1259,199 @@
                 backdrop-filter: blur(14px);
             }
 
-            .mobile-nav-link {
-                min-width: 0;
+            .mobile-bottom-nav.has-freelancer {
+                overflow: visible;
+                isolation: isolate;
+            }
 
+            .mobile-bottom-nav.has-freelancer > .mobile-nav-link {
+                position: relative;
+                z-index: 1;
+            }
+
+            /* Freelancer mode keeps the original bottom bar. The raised logo tab
+               morphs into the single exit button; the four destinations change. */
+            .mobile-freelancer-tab {
+                position: absolute;
+                top: -27px;
+                left: 50%;
+                right: auto;
+                z-index: 20;
+                display: grid;
+                place-items: center;
+                width: 56px;
+                height: 28px;
+                margin: 0;
+                padding: 0;
+                transform: translate3d(-50%, 0, 0);
+                transform-origin: center center;
+                border: 1px solid rgba(126, 139, 255, .58);
+                border-bottom: 0;
+                border-radius: 30px 30px 0 0;
+                background: #5865f2;
+                color: #fff;
+                box-shadow: 0 -6px 18px rgba(88, 101, 242, .24);
+                cursor: pointer;
+                transition:
+                    width .24s cubic-bezier(.2,.8,.2,1),
+                    height .24s cubic-bezier(.2,.8,.2,1),
+                    transform .28s cubic-bezier(.22,1,.36,1),
+                    border-radius .24s ease,
+                    box-shadow .2s ease;
+            }
+
+            .mobile-freelancer-tab .mobile-freelancer-logo {
+                display: grid;
+                place-items: center;
+                width: 100%;
+                height: 100%;
+            }
+
+            .mobile-freelancer-tab svg {
+                width: 18px;
+                height: 18px;
+            }
+
+            .mobile-bottom-nav.is-freelancer-mode .mobile-freelancer-tab {
+                left: 50%;
+                right: auto;
+                width: 38px;
+                height: 38px;
+                margin: 0;
+                transform: translate3d(-50%, 39px, 0);
+                border: 1px solid rgba(160, 170, 255, .72);
+                border-radius: 50%;
+                background: #5865f2;
+                box-shadow: 0 4px 16px rgba(88, 101, 242, .38);
+            }
+
+            .mobile-freelancer-exit-icon {
+                display: none;
+                place-items: center;
+                width: 100%;
+                height: 100%;
+                color: #fff;
+                line-height: 0;
+            }
+
+            .mobile-freelancer-exit-icon svg {
+                display: block;
+                width: 18px;
+                height: 18px;
+                flex: 0 0 18px;
+            }
+
+            .mobile-bottom-nav.is-freelancer-mode .mobile-freelancer-logo {
+                display: none !important;
+            }
+
+            .mobile-bottom-nav.is-freelancer-mode .mobile-freelancer-exit-icon {
+                display: grid !important;
+            }
+
+            .mobile-bottom-nav.has-freelancer::after {
+                content: "";
+                position: absolute;
+                z-index: 0;
+                left: 5px;
+                right: 5px;
+                top: 5px;
+                bottom: calc(env(safe-area-inset-bottom) + 5px);
+                border: 1px solid transparent;
+                border-radius: 13px;
+                background: transparent;
+                pointer-events: none;
+                transition: background .22s ease, border-color .22s ease;
+            }
+
+            .mobile-bottom-nav.has-freelancer.is-freelancer-mode::after {
+                border-color: rgba(126, 139, 255, .28);
+                background: rgba(88, 101, 242, .16);
+            }
+
+            .mobile-bottom-nav.has-freelancer > .mobile-nav-link,
+            .mobile-bottom-nav.has-freelancer > .mobile-nav-slot {
+                position: relative;
+                z-index: 1;
+            }
+
+            .mobile-nav-state {
+                min-width: 0;
                 display: flex;
                 flex-direction: column;
-
                 align-items: center;
                 justify-content: center;
-
                 gap: 4px;
+                position: absolute;
+                inset: 0;
+                opacity: 1;
+                transform: translateY(0);
+                transition: opacity .17s ease, transform .2s ease;
+                pointer-events: auto;
+            }
 
+            .mobile-nav-state-freelancer {
+                opacity: 0;
+                transform: translateY(7px);
+                pointer-events: none;
+            }
+
+            .mobile-bottom-nav.is-freelancer-mode .mobile-nav-state-normal {
+                opacity: 0;
+                transform: translateY(-7px);
+                pointer-events: none;
+            }
+
+            .mobile-bottom-nav.is-freelancer-mode .mobile-nav-state-freelancer {
+                opacity: 1;
+                transform: translateY(0);
+                pointer-events: auto;
+                color: #d7dcff;
+            }
+
+            .mobile-nav-slot {
+                min-width: 0;
+                display: grid;
+                position: relative;
+                z-index: 1;
+            }
+
+            .mobile-nav-slot > * {
+                grid-area: 1 / 1;
+            }
+
+            .mobile-bottom-nav.is-freelancer-mode .mobile-orders-normal {
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+                transform: scale(.88);
+            }
+
+            .mobile-nav-link {
+                min-width: 0;
+                min-height: 65px;
+                position: relative;
+                display: flex;
+                align-items: center;
+                justify-content: center;
                 color: var(--text-muted);
-
                 font-size: 9px;
                 font-weight: 700;
+                text-decoration: none;
             }
 
             .mobile-nav-link.active {
                 color: #818cff;
+            }
+
+            .mobile-profile-content {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 4px;
+                font-size: 9px;
+                font-weight: 700;
             }
 
             .mobile-profile-avatar {
@@ -1258,7 +1541,9 @@
         }
     </style>
 
+    <!-- CREATIVO_PAGE_STYLES_START -->
     @stack('styles')
+    <!-- CREATIVO_PAGE_STYLES_END -->
 
     @vite('resources/js/app.js')
 </head>
@@ -1278,7 +1563,7 @@
     $isAccount = request()->routeIs('account');
     $isSavedPosts = request()->routeIs('portfolio.saved');
 
-    $isFreelancerArea = request()->routeIs('freelancer.*');
+    $isFreelancerArea = request()->routeIs('freelancer.dashboard', 'freelancer.commissions', 'freelancer.earnings');
 
     $profilePreviewUrl = $isFreelancer && filled($user?->handle)
         ? route('freelancer.public-profile', ['handle' => $user->handle])
@@ -1438,14 +1723,6 @@
                     <div class="freelancer-sub">
 
                         <a
-                            href="{{ route('freelancer.commissions') }}"
-                            class="{{ request()->routeIs('freelancer.commissions') ? 'active' : '' }}"
-                        >
-                            <span class="freelancer-mark"></span>
-                            Komisi Masuk
-                        </a>
-
-                        <a
                             href="{{ route('freelancer.dashboard') }}"
                             class="{{ request()->routeIs('freelancer.dashboard') ? 'active' : '' }}"
                         >
@@ -1454,11 +1731,11 @@
                         </a>
 
                         <a
-                            href="{{ route('freelancer.public-profile', ['handle' => auth()->user()->handle]) }}"
-                            class="{{ request()->routeIs('freelancer.profile.preview') ? 'active' : '' }}"
+                            href="{{ route('freelancer.commissions') }}"
+                            class="{{ request()->routeIs('freelancer.commissions') ? 'active' : '' }}"
                         >
                             <span class="freelancer-mark"></span>
-                            Preview Profil
+                            Komisi Masuk
                         </a>
 
                         <a
@@ -1687,7 +1964,9 @@
         <!-- PAGE CONTENT -->
 
         <main class="page-content">
-            @yield('content')
+            <div id="creativo-page-content">
+                @yield('content')
+            </div>
         </main>
 
     </div>
@@ -1699,66 +1978,126 @@
 ================================== -->
 
 <nav
-    class="mobile-bottom-nav"
+    class="mobile-bottom-nav {{ $isFreelancer ? 'has-freelancer' : '' }}"
     aria-label="Navigasi bawah"
-    style="--mobile-nav-columns: {{ ($isFreelancer && $profilePreviewUrl) ? 5 : 4 }};"
+    style="--mobile-nav-columns: {{ $isFreelancer ? 5 : 4 }};"
+    @if($isFreelancer) data-freelancer-mobile-nav @endif
 >
+    @if($isFreelancer)
+        <button
+            type="button"
+            class="mobile-freelancer-tab"
+            data-freelancer-nav-toggle
+            aria-label="Aktifkan navigasi Freelancer"
+            aria-pressed="false"
+            title="Navigasi Freelancer"
+        >
+            <span class="mobile-freelancer-logo">
+                @include('partials.icon', ['name' => 'palette', 'size' => 18])
+            </span>
+            <span class="mobile-freelancer-exit-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                    <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+                </svg>
+            </span>
+        </button>
+    @endif
 
     <a
         href="{{ route('dashboard') }}"
-        class="mobile-nav-link {{ $isHome ? 'active' : '' }}"
+        class="mobile-nav-link mobile-home-link {{ $isHome ? 'active' : '' }}"
         @if($isHome) aria-current="page" @endif
+        @if($isFreelancer)
+            data-mode-link
+            data-normal-href="{{ route('dashboard') }}"
+            data-freelancer-href="{{ route('freelancer.dashboard') }}"
+        @endif
     >
-        @include('partials.icon', ['name' => 'home'])
-        <span>Beranda</span>
+        <span class="mobile-nav-state mobile-nav-state-normal">
+            @include('partials.icon', ['name' => 'home'])
+            <span>Beranda</span>
+        </span>
+        @if($isFreelancer)
+            <span class="mobile-nav-state mobile-nav-state-freelancer">
+                @include('partials.icon', ['name' => 'dashboard'])
+                <span>Dashboard</span>
+            </span>
+        @endif
     </a>
 
     <a
         href="{{ route('explore') }}"
-        class="mobile-nav-link {{ $isExplore ? 'active' : '' }}"
+        class="mobile-nav-link mobile-explore-link {{ $isExplore ? 'active' : '' }}"
         @if($isExplore) aria-current="page" @endif
+        @if($isFreelancer)
+            data-mode-link
+            data-normal-href="{{ route('explore') }}"
+            data-freelancer-href="{{ route('freelancer.commissions') }}"
+        @endif
     >
-        @include('partials.icon', ['name' => 'compass'])
-        <span>Jelajah</span>
+        <span class="mobile-nav-state mobile-nav-state-normal">
+            @include('partials.icon', ['name' => 'compass'])
+            <span>Jelajah</span>
+        </span>
+        @if($isFreelancer)
+            <span class="mobile-nav-state mobile-nav-state-freelancer">
+                @include('partials.icon', ['name' => 'briefcase'])
+                <span>Komisi Masuk</span>
+            </span>
+        @endif
     </a>
 
-    <a
-        href="{{ route('orders') }}"
-        class="mobile-nav-link {{ $isOrders ? 'active' : '' }}"
-        @if($isOrders) aria-current="page" @endif
-    >
-        @include('partials.icon', ['name' => 'clipboard'])
-        <span>Pesanan</span>
-    </a>
+    <div class="mobile-nav-slot">
+        <a
+            href="{{ route('orders') }}"
+            class="mobile-nav-link mobile-orders-normal {{ $isOrders ? 'active' : '' }}"
+            @if($isOrders) aria-current="page" @endif
+        >
+            <span class="mobile-nav-state mobile-nav-state-normal">
+                @include('partials.icon', ['name' => 'clipboard'])
+                <span>Pesanan</span>
+            </span>
+        </a>
+
+    </div>
 
     <a
         href="{{ route('chat') }}"
-        class="mobile-nav-link {{ $isChat ? 'active' : '' }}"
+        class="mobile-nav-link mobile-chat-link {{ $isChat ? 'active' : '' }}"
         @if($isChat) aria-current="page" @endif
+        @if($isFreelancer)
+            data-mode-link
+            data-normal-href="{{ route('chat') }}"
+            data-freelancer-href="{{ route('freelancer.earnings') }}"
+        @endif
     >
-        @include('partials.icon', ['name' => 'chat'])
-        <span>Chat</span>
+        <span class="mobile-nav-state mobile-nav-state-normal">
+            @include('partials.icon', ['name' => 'chat'])
+            <span>Chat</span>
+        </span>
+        @if($isFreelancer)
+            <span class="mobile-nav-state mobile-nav-state-freelancer">
+                @include('partials.icon', ['name' => 'wallet'])
+                <span>Pendapatan</span>
+            </span>
+        @endif
     </a>
 
     @if($isFreelancer && $profilePreviewUrl)
-
         <a
             href="{{ $profilePreviewUrl }}"
             class="mobile-nav-link mobile-profile-link"
-            aria-label="Buka preview profil"
-            title="Preview Profil"
+            aria-label="Buka profil freelancer"
+            title="Profil"
         >
-
-            <span class="mobile-profile-avatar">
-                {{ strtoupper(substr($user->name, 0, 1)) }}
+            <span class="mobile-profile-content">
+                <span class="mobile-profile-avatar">
+                    {{ strtoupper(substr($user->name, 0, 1)) }}
+                </span>
+                <span>Profil</span>
             </span>
-
-            <span>Profil</span>
-
         </a>
-
     @endif
-
 </nav>
 
 <!-- =================================
@@ -1777,6 +2116,55 @@
         const freelancerMenu = document.getElementById(
             'freelancerMenu'
         );
+
+        const freelancerMobileNav = document.querySelector('[data-freelancer-mobile-nav]');
+        const freelancerMobileToggle = document.querySelector('[data-freelancer-nav-toggle]');
+
+        if (freelancerMobileNav && freelancerMobileToggle) {
+            const modeLinks = freelancerMobileNav.querySelectorAll('[data-mode-link]');
+
+            const setFreelancerMode = (enabled, persist = true) => {
+                freelancerMobileNav.classList.toggle('is-freelancer-mode', enabled);
+                freelancerMobileToggle.setAttribute('aria-pressed', String(enabled));
+                freelancerMobileToggle.setAttribute(
+                    'aria-label',
+                    enabled ? 'Keluar dari navigasi Freelancer' : 'Aktifkan navigasi Freelancer'
+                );
+                freelancerMobileToggle.setAttribute(
+                    'title',
+                    enabled ? 'Kembali ke navigasi utama' : 'Navigasi Freelancer'
+                );
+
+                modeLinks.forEach((link) => {
+                    const nextHref = enabled ? link.dataset.freelancerHref : link.dataset.normalHref;
+                    if (nextHref) link.setAttribute('href', nextHref);
+                });
+
+                if (persist) {
+                    try {
+                        localStorage.setItem('creativo-mobile-freelancer-nav', enabled ? '1' : '0');
+                    } catch (error) {
+                        // Navigasi tetap berjalan walau penyimpanan browser tidak tersedia.
+                    }
+                }
+            };
+
+            let initialFreelancerMode = false;
+            try {
+                initialFreelancerMode = localStorage.getItem('creativo-mobile-freelancer-nav') === '1';
+            } catch (error) {
+                initialFreelancerMode = false;
+            }
+
+            setFreelancerMode(initialFreelancerMode, false);
+
+            freelancerMobileToggle.addEventListener('click', () => {
+                setFreelancerMode(
+                    !freelancerMobileNav.classList.contains('is-freelancer-mode')
+                );
+            });
+
+        }
 
         /* =================================
            SIDEBAR TOGGLE
@@ -1831,7 +2219,6 @@
                 }
 
                 updateToggleButton();
-
                 positionFreelancerMenu();
 
             });
@@ -1842,56 +2229,124 @@
            FREELANCER FLYOUT
         ================================= */
 
+        const freelancerSubmenu = freelancerMenu?.querySelector('.freelancer-sub');
+        const freelancerSummary = freelancerMenu?.querySelector('summary');
+
+        function restoreFreelancerSubmenu() {
+            if (!freelancerSubmenu || !freelancerSummary) return;
+
+            if (freelancerSubmenu.parentElement === document.body) {
+                freelancerSubmenu.classList.remove('freelancer-sub-flyout', 'is-flyout-entering');
+                freelancerSubmenu.removeAttribute('style');
+                freelancerSummary.insertAdjacentElement('afterend', freelancerSubmenu);
+            }
+        }
+
         function positionFreelancerMenu() {
+            if (!freelancerMenu || !freelancerSubmenu || !freelancerSummary) return;
 
-            if (!freelancerMenu) return;
+            const isMobile = window.matchMedia('(max-width: 700px)').matches;
+            const collapsed = root.classList.contains('sidebar-collapsed');
 
-            if (!root.classList.contains('sidebar-collapsed')) {
+            if (!freelancerMenu.open || !collapsed || isMobile) {
+                restoreFreelancerSubmenu();
                 return;
             }
 
-            if (!freelancerMenu.open) return;
+            const triggerRect = freelancerSummary.getBoundingClientRect();
+            const alreadyPortalled = freelancerSubmenu.parentElement === document.body;
+            const originRect = freelancerSubmenu.getBoundingClientRect();
+            const targetLeft = Math.round(triggerRect.right + 32);
+            const targetTop = Math.round(triggerRect.top);
 
-            const summary = freelancerMenu.querySelector(
-                'summary'
-            );
+            if (!alreadyPortalled) {
+                /* Move it to body before paint, but begin at its previous screen
+                   position. It then glides out from the sidebar instead of
+                   teleporting to the final flyout position. */
+                const originLeft = originRect.width
+                    ? Math.round(originRect.left)
+                    : Math.round(triggerRect.right + 5);
+                const originTop = originRect.height
+                    ? Math.round(originRect.top)
+                    : targetTop;
 
-            if (!summary) return;
+                document.body.appendChild(freelancerSubmenu);
+                freelancerSubmenu.classList.add('freelancer-sub-flyout');
 
-            const rect = summary.getBoundingClientRect();
+                freelancerSubmenu.style.transition = 'none';
+                freelancerSubmenu.style.left = `${originLeft}px`;
+                freelancerSubmenu.style.top = `${originTop}px`;
+                freelancerSubmenu.style.opacity = '1';
+                freelancerSubmenu.style.transform = 'translate3d(0, 0, 0)';
+                freelancerSubmenu.style.maxHeight = `${Math.max(160, window.innerHeight - targetTop - 12)}px`;
 
-            freelancerMenu.style.setProperty(
-                '--freelancer-flyout-top',
-                `${rect.top}px`
-            );
-
-        }
-
-        if (freelancerMenu) {
-
-            freelancerMenu.addEventListener(
-                'toggle',
-                positionFreelancerMenu
-            );
-
-            window.addEventListener(
-                'resize',
-                positionFreelancerMenu
-            );
-
-            const sidebarScroll = document.querySelector(
-                '.sidebar-scroll'
-            );
-
-            if (sidebarScroll) {
-
-                sidebarScroll.addEventListener(
-                    'scroll',
-                    positionFreelancerMenu
-                );
-
+                /* Commit the origin position, then animate to the flyout lane. */
+                void freelancerSubmenu.offsetWidth;
+                freelancerSubmenu.style.transition = '';
+                requestAnimationFrame(() => {
+                    if (!freelancerMenu.open || freelancerSubmenu.parentElement !== document.body) return;
+                    freelancerSubmenu.style.left = `${targetLeft}px`;
+                    freelancerSubmenu.style.top = `${targetTop}px`;
+                });
+                return;
             }
 
+            freelancerSubmenu.style.left = `${targetLeft}px`;
+            freelancerSubmenu.style.top = `${targetTop}px`;
+            freelancerSubmenu.style.maxHeight = `${Math.max(160, window.innerHeight - targetTop - 12)}px`;
+        }
+
+        if (freelancerMenu && freelancerSummary) {
+            /* Take over the summary click so the native <details> does not
+               render the submenu inline for one frame before it is portalled. */
+            freelancerSummary.addEventListener('click', (event) => {
+                event.preventDefault();
+
+                const willOpen = !freelancerMenu.open;
+                freelancerMenu.open = willOpen;
+
+                if (willOpen) {
+                    positionFreelancerMenu();
+                } else {
+                    restoreFreelancerSubmenu();
+                }
+            });
+
+            window.addEventListener('resize', positionFreelancerMenu);
+            window.addEventListener('scroll', positionFreelancerMenu, true);
+
+            document.querySelector('.sidebar')?.addEventListener('transitionend', (event) => {
+                if (event.propertyName === 'width') {
+                    positionFreelancerMenu();
+                }
+            });
+
+            document.addEventListener('click', (event) => {
+                if (!freelancerMenu.open || !root.classList.contains('sidebar-collapsed')) return;
+
+                /* The sidebar toggle changes the flyout's presentation; it must
+                   not be treated as an outside click that closes the menu. */
+                if (toggleButton && toggleButton.contains(event.target)) return;
+
+                const clickedSummary = freelancerSummary.contains(event.target);
+                const clickedFlyout = freelancerSubmenu?.contains(event.target);
+
+                if (!clickedSummary && !clickedFlyout) {
+                    freelancerMenu.open = false;
+                    restoreFreelancerSubmenu();
+                }
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && freelancerMenu.open) {
+                    freelancerMenu.open = false;
+                    restoreFreelancerSubmenu();
+                }
+            });
+
+            /* Keep the flyout open when the sidebar is collapsed/expanded.
+               Only its rendering mode changes; the details.open state survives. */
+            positionFreelancerMenu();
         }
 
         updateToggleButton();
@@ -1947,7 +2402,571 @@
     });
 </script>
 
+<script>
+(() => {
+    const pageRoot = document.getElementById('creativo-page-content');
+    if (!pageRoot || window.creativoTabNavigationReady) return;
+
+    window.creativoTabNavigationReady = true;
+    window.history.scrollRestoration = 'manual';
+    window.creativoPageController = new AbortController();
+
+    const storagePrefix = 'creativo-tab-scroll:';
+    const tabNavSelector = '[data-creativo-tab-nav]';
+    let navigationSequence = 0;
+    let requestController = null;
+    let scrollFrame = 0;
+    let activeTransitionAnimation = null;
+    let navigationInProgress = false;
+
+    const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+    const pageKey = (value) => {
+        const url = new URL(value instanceof URL ? value.href : value, window.location.origin);
+        const tab = url.searchParams.get('tab');
+        const path = url.pathname.replace(/\/$/, '') || '/';
+        const isPublicProfile = /^\/freelancer\/[^/]+$/.test(path);
+        const defaultTabs = {
+            '/dashboard-profil': 'profile',
+            '/pesanan-saya': 'pending',
+            '/komisi-masuk': 'pending',
+            '/jelajah': 'content',
+        };
+        const defaultTab = isPublicProfile ? 'portfolio' : defaultTabs[path];
+
+        if (tab && defaultTab === tab) url.searchParams.delete('tab');
+
+        return `${url.pathname}${url.search}${url.hash}`;
+    };
+
+    const readScroll = (key) => {
+        try {
+            const value = window.sessionStorage.getItem(storagePrefix + key);
+            return value === null ? null : Math.max(0, Number(value) || 0);
+        } catch (_) {
+            return null;
+        }
+    };
+
+    const writeScroll = (key, value) => {
+        try {
+            window.sessionStorage.setItem(storagePrefix + key, String(Math.max(0, Number(value) || 0)));
+        } catch (_) {}
+    };
+
+    const updateHistoryScroll = (value) => {
+        const state = window.history.state && typeof window.history.state === 'object'
+            ? window.history.state
+            : {};
+
+        try {
+            window.history.replaceState({
+                ...state,
+                creativoTabNavigation: true,
+                scrollY: Math.max(0, Number(value) || 0),
+            }, '', window.location.href);
+        } catch (_) {}
+    };
+
+    const saveCurrentScroll = () => {
+        const key = pageKey(window.location.href);
+        writeScroll(key, window.scrollY);
+        updateHistoryScroll(window.scrollY);
+    };
+
+    window.addEventListener('scroll', () => {
+        if (scrollFrame) cancelAnimationFrame(scrollFrame);
+
+        scrollFrame = requestAnimationFrame(() => {
+            scrollFrame = 0;
+            saveCurrentScroll();
+        });
+    }, { passive: true });
+
+    const findMarker = (root, marker) => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
+        let node;
+
+        while ((node = walker.nextNode())) {
+            if (node.nodeValue.trim() === marker) return node;
+        }
+
+        return null;
+    };
+
+    const nodesBetween = (start, end) => {
+        const nodes = [];
+        let node = start?.nextSibling;
+
+        while (node && node !== end) {
+            nodes.push(node);
+            node = node.nextSibling;
+        }
+
+        return nodes;
+    };
+
+    const replaceStyleRegion = (parsedDocument) => {
+        const currentStart = findMarker(document.head, 'CREATIVO_PAGE_STYLES_START');
+        const currentEnd = findMarker(document.head, 'CREATIVO_PAGE_STYLES_END');
+        const nextStart = findMarker(parsedDocument.head, 'CREATIVO_PAGE_STYLES_START');
+        const nextEnd = findMarker(parsedDocument.head, 'CREATIVO_PAGE_STYLES_END');
+
+        if (!currentStart || !currentEnd || !nextStart || !nextEnd) return false;
+
+        nodesBetween(currentStart, currentEnd).forEach((node) => node.remove());
+        nodesBetween(nextStart, nextEnd).forEach((node) => {
+            currentEnd.parentNode.insertBefore(node.cloneNode(true), currentEnd);
+        });
+
+        return true;
+    };
+
+    const replaceScriptRegion = async (parsedDocument) => {
+        const currentStart = findMarker(document.body, 'CREATIVO_PAGE_SCRIPTS_START');
+        const currentEnd = findMarker(document.body, 'CREATIVO_PAGE_SCRIPTS_END');
+        const nextStart = findMarker(parsedDocument.body, 'CREATIVO_PAGE_SCRIPTS_START');
+        const nextEnd = findMarker(parsedDocument.body, 'CREATIVO_PAGE_SCRIPTS_END');
+
+        if (!currentStart || !currentEnd || !nextStart || !nextEnd) return false;
+
+        nodesBetween(currentStart, currentEnd).forEach((node) => node.remove());
+
+        for (const node of nodesBetween(nextStart, nextEnd)) {
+            if (node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) continue;
+
+            if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'SCRIPT') {
+                const script = document.createElement('script');
+
+                [...node.attributes].forEach((attribute) => {
+                    script.setAttribute(attribute.name, attribute.value);
+                });
+
+                script.textContent = node.textContent;
+
+                if (script.src) {
+                    script.async = false;
+                    await new Promise((resolve) => {
+                        script.addEventListener('load', resolve, { once: true });
+                        script.addEventListener('error', resolve, { once: true });
+                        currentEnd.parentNode.insertBefore(script, currentEnd);
+                    });
+                } else {
+                    currentEnd.parentNode.insertBefore(script, currentEnd);
+                }
+            } else {
+                currentEnd.parentNode.insertBefore(node.cloneNode(true), currentEnd);
+            }
+        }
+
+        return true;
+    };
+
+    const updatePageChrome = (parsedDocument) => {
+        if (parsedDocument.title) document.title = parsedDocument.title;
+
+        const currentTopbarTitle = document.querySelector('.topbar-title');
+        const nextTopbarTitle = parsedDocument.querySelector('.topbar-title');
+
+        if (currentTopbarTitle && nextTopbarTitle) {
+            currentTopbarTitle.innerHTML = nextTopbarTitle.innerHTML;
+        }
+    };
+
+    const activeTabLink = (nav) => {
+        if (!nav) return null;
+
+        return nav.querySelector(
+            'a.active, a[aria-selected="true"], a[data-creativo-tab-active="true"]'
+        );
+    };
+
+    const indicatorTarget = (nav, link) => {
+        if (!nav || !link) return null;
+
+        const navRect = nav.getBoundingClientRect();
+        const linkRect = link.getBoundingClientRect();
+        const isPill = nav.classList.contains('fd-tabs');
+
+        return {
+            left: linkRect.left - navRect.left + nav.scrollLeft - nav.clientLeft,
+            width: linkRect.width,
+            top: isPill ? 2 : Math.max(0, nav.clientHeight - 3),
+            height: isPill ? Math.max(1, nav.clientHeight - 12) : 3,
+            isPill,
+        };
+    };
+
+    const indicatorRect = (nav) => {
+        const indicator = nav?.querySelector('.creativo-tab-indicator');
+        if (!indicator) {
+            const active = activeTabLink(nav);
+            return active ? active.getBoundingClientRect() : null;
+        }
+
+        const rect = indicator.getBoundingClientRect();
+        return rect.width ? rect : null;
+    };
+
+    const writeIndicatorPosition = (indicator, target) => {
+        if (!indicator || !target) return;
+
+        indicator.style.width = `${target.width}px`;
+        indicator.style.height = `${target.height}px`;
+        indicator.style.top = `${target.top}px`;
+        indicator.style.bottom = 'auto';
+        indicator.style.transform = `translate3d(${target.left}px, 0, 0)`;
+    };
+
+    const createOrMoveIndicator = (nav, originRect = null, animate = false) => {
+        const active = activeTabLink(nav);
+        if (!nav || !active) return;
+
+        const isPill = nav.classList.contains('fd-tabs');
+        let indicator = nav.querySelector('.creativo-tab-indicator');
+
+        if (!indicator) {
+            indicator = document.createElement('span');
+            indicator.className = `creativo-tab-indicator${isPill ? ' is-pill' : ''}`;
+            indicator.setAttribute('aria-hidden', 'true');
+            nav.appendChild(indicator);
+        }
+
+        const target = indicatorTarget(nav, active);
+        if (!target) return;
+
+        if (originRect && animate && !reducedMotion()) {
+            const navRect = nav.getBoundingClientRect();
+            const origin = {
+                left: originRect.left - navRect.left + nav.scrollLeft - nav.clientLeft,
+                width: originRect.width,
+                top: target.top,
+                height: target.height,
+            };
+
+            indicator.style.transition = 'none';
+            writeIndicatorPosition(indicator, origin);
+            void indicator.offsetWidth;
+
+            requestAnimationFrame(() => {
+                indicator.style.transition = '';
+                writeIndicatorPosition(indicator, target);
+            });
+        } else {
+            indicator.style.transition = 'none';
+            writeIndicatorPosition(indicator, target);
+            void indicator.offsetWidth;
+            requestAnimationFrame(() => {
+                if (indicator.isConnected) indicator.style.transition = '';
+            });
+        }
+
+        nav.classList.add('creativo-tab-nav-ready');
+    };
+
+    const initialiseTabIndicators = (root = document, originRect = null, animate = false) => {
+        root.querySelectorAll(tabNavSelector).forEach((nav) => {
+            createOrMoveIndicator(nav, originRect, animate);
+        });
+    };
+
+    const animateIndicatorToLink = (nav, link) => {
+        if (!nav || !link) return;
+
+        const indicator = nav.querySelector('.creativo-tab-indicator');
+        if (!indicator) {
+            createOrMoveIndicator(nav);
+            return;
+        }
+
+        const target = indicatorTarget(nav, link);
+        if (!target) return;
+
+        indicator.style.transition = '';
+        writeIndicatorPosition(indicator, target);
+    };
+
+    const animatePageOut = async () => {
+        if (reducedMotion() || typeof pageRoot.animate !== 'function') return;
+
+        activeTransitionAnimation?.cancel();
+        const animation = pageRoot.animate(
+            [
+                { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+                { opacity: .62, transform: 'translate3d(0, -3px, 0)' },
+            ],
+            {
+                duration: 90,
+                easing: 'cubic-bezier(.4, 0, 1, 1)',
+                fill: 'both',
+            }
+        );
+
+        activeTransitionAnimation = animation;
+        try {
+            await animation.finished;
+        } catch (_) {}
+        animation.cancel();
+
+        if (activeTransitionAnimation === animation) activeTransitionAnimation = null;
+    };
+
+    const animatePageIn = () => {
+        if (reducedMotion() || typeof pageRoot.animate !== 'function') return;
+
+        activeTransitionAnimation?.cancel();
+        const animation = pageRoot.animate(
+            [
+                { opacity: .72, transform: 'translate3d(0, 9px, 0)', filter: 'blur(1.5px)' },
+                { opacity: 1, transform: 'translate3d(0, 0, 0)', filter: 'blur(0)' },
+            ],
+            {
+                duration: 340,
+                easing: 'cubic-bezier(.22, .8, .2, 1)',
+                fill: 'both',
+            }
+        );
+
+        activeTransitionAnimation = animation;
+        animation.finished.catch(() => {}).finally(() => {
+            animation.cancel();
+            if (activeTransitionAnimation === animation) activeTransitionAnimation = null;
+        });
+    };
+
+    const navigateTab = async (targetUrl, options = {}) => {
+        if (navigationInProgress) return;
+        navigationInProgress = true;
+
+        const sequence = ++navigationSequence;
+        requestController?.abort();
+        requestController = new AbortController();
+
+        const currentScroll = window.scrollY;
+        const targetKey = pageKey(targetUrl);
+        const destinationScroll = options.scrollY !== undefined
+            ? Math.max(0, Number(options.scrollY) || 0)
+            : (readScroll(targetKey) ?? currentScroll);
+
+        try {
+            const response = await fetch(targetUrl.href, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'text/html',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                signal: requestController.signal,
+            });
+
+            if (sequence !== navigationSequence) return;
+            if (!response.ok || response.redirected) {
+                window.location.assign(targetUrl.href);
+                return;
+            }
+
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('text/html')) {
+                window.location.assign(targetUrl.href);
+                return;
+            }
+
+            const html = await response.text();
+            const parsedDocument = new DOMParser().parseFromString(html, 'text/html');
+            const nextRoot = parsedDocument.getElementById('creativo-page-content');
+
+            if (
+                !nextRoot ||
+                !findMarker(parsedDocument.head, 'CREATIVO_PAGE_STYLES_START') ||
+                !findMarker(parsedDocument.head, 'CREATIVO_PAGE_STYLES_END') ||
+                !findMarker(parsedDocument.body, 'CREATIVO_PAGE_SCRIPTS_START') ||
+                !findMarker(parsedDocument.body, 'CREATIVO_PAGE_SCRIPTS_END')
+            ) {
+                window.location.assign(targetUrl.href);
+                return;
+            }
+
+            if (options.pushHistory !== false) {
+                writeScroll(pageKey(window.location.href), currentScroll);
+                updateHistoryScroll(currentScroll);
+
+                window.history.pushState({
+                    creativoTabNavigation: true,
+                    scrollY: destinationScroll,
+                }, '', targetUrl.href);
+            }
+
+            const originRect = options.indicatorRect || null;
+            await animatePageOut();
+            if (sequence !== navigationSequence) return;
+
+            const rootRect = pageRoot.getBoundingClientRect();
+            const rootDocumentTop = rootRect.top + window.scrollY;
+            const oldInlineMinHeight = pageRoot.style.minHeight;
+            const oldInlineOverflowAnchor = pageRoot.style.overflowAnchor;
+            const oldScrollBehavior = document.documentElement.style.scrollBehavior;
+            const oldHtmlOverflowAnchor = document.documentElement.style.overflowAnchor;
+            const frozenHeight = Math.max(
+                Math.ceil(rootRect.height),
+                Math.ceil(destinationScroll + window.innerHeight - rootDocumentTop + 24)
+            );
+
+            pageRoot.style.minHeight = `${frozenHeight}px`;
+            pageRoot.style.overflowAnchor = 'none';
+            document.documentElement.style.scrollBehavior = 'auto';
+            document.documentElement.style.overflowAnchor = 'none';
+
+            window.creativoPageController?.abort();
+            window.creativoPageController = new AbortController();
+
+            document.body.style.overflow = '';
+
+            const stylesReplaced = replaceStyleRegion(parsedDocument);
+            if (!stylesReplaced) {
+                window.location.assign(targetUrl.href);
+                return;
+            }
+
+            pageRoot.innerHTML = nextRoot.innerHTML;
+            updatePageChrome(parsedDocument);
+
+            // Restore immediately after DOM replacement, before waiting for page scripts.
+            // This prevents the browser from painting a temporary scroll-to-top frame.
+            window.scrollTo(0, destinationScroll);
+
+            initialiseTabIndicators(pageRoot, originRect, Boolean(originRect));
+            animatePageIn();
+
+            const scriptsReplaced = await replaceScriptRegion(parsedDocument);
+            if (!scriptsReplaced) {
+                window.location.assign(targetUrl.href);
+                return;
+            }
+
+            await nextFrame();
+            if (sequence !== navigationSequence) return;
+
+            // Remove the temporary height lock only after the new content is initialized.
+            pageRoot.style.minHeight = oldInlineMinHeight;
+            pageRoot.style.overflowAnchor = oldInlineOverflowAnchor;
+            document.documentElement.style.overflowAnchor = oldHtmlOverflowAnchor;
+            document.documentElement.style.scrollBehavior = oldScrollBehavior;
+
+            await nextFrame();
+            const maximumScroll = Math.max(
+                0,
+                document.documentElement.scrollHeight - window.innerHeight
+            );
+            const restoredScroll = Math.min(destinationScroll, maximumScroll);
+
+            window.scrollTo(0, restoredScroll);
+            writeScroll(targetKey, restoredScroll);
+            updateHistoryScroll(restoredScroll);
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+            window.location.assign(targetUrl.href);
+        } finally {
+            navigationInProgress = false;
+        }
+    };
+
+    document.addEventListener('click', (event) => {
+        const anchor = event.target.closest('a[href]');
+        if (!anchor || event.defaultPrevented) return;
+
+        const tabNav = anchor.closest(tabNavSelector);
+        const isShortcut = anchor.hasAttribute('data-creativo-tab-link');
+
+        if (!tabNav && !isShortcut) return;
+        if (navigationInProgress) {
+            event.preventDefault();
+            return;
+        }
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (anchor.target && anchor.target !== '_self') return;
+        if (anchor.hasAttribute('download')) return;
+
+        const targetUrl = new URL(anchor.href, window.location.origin);
+        if (targetUrl.origin !== window.location.origin) return;
+
+        const isActive = anchor.classList.contains('active')
+            || anchor.getAttribute('aria-selected') === 'true'
+            || anchor.dataset.creativoTabActive === 'true';
+
+        if (isActive || pageKey(targetUrl) === pageKey(window.location.href)) {
+            event.preventDefault();
+            writeScroll(pageKey(window.location.href), 0);
+            updateHistoryScroll(0);
+            window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+            return;
+        }
+
+        event.preventDefault();
+
+        let indicatorRect = null;
+        if (tabNav) {
+            const indicator = tabNav.querySelector('.creativo-tab-indicator');
+            if (indicator) {
+                indicatorRect = indicator.getBoundingClientRect();
+                animateIndicatorToLink(tabNav, anchor);
+                indicatorRect = indicatorTarget(tabNav, anchor)
+                    ? {
+                        left: anchor.getBoundingClientRect().left,
+                        width: anchor.getBoundingClientRect().width,
+                    }
+                    : indicatorRect;
+            }
+        } else {
+            const currentNav = document.querySelector(tabNavSelector);
+            indicatorRect = indicatorRect || currentNav?.querySelector('.creativo-tab-indicator')?.getBoundingClientRect() || null;
+        }
+
+        navigateTab(targetUrl, { indicatorRect });
+    }, true);
+
+    window.addEventListener('popstate', (event) => {
+        if (navigationInProgress || !event.state?.creativoTabNavigation) {
+            window.location.reload();
+            return;
+        }
+
+        const currentNav = document.querySelector(tabNavSelector);
+        const indicatorRect = currentNav?.querySelector('.creativo-tab-indicator')?.getBoundingClientRect() || null;
+
+        navigateTab(new URL(window.location.href), {
+            pushHistory: false,
+            scrollY: event.state.scrollY ?? readScroll(pageKey(window.location.href)) ?? 0,
+            indicatorRect,
+        });
+    });
+
+    const initialState = window.history.state && typeof window.history.state === 'object'
+        ? window.history.state
+        : {};
+
+    try {
+        window.history.replaceState({
+            ...initialState,
+            creativoTabNavigation: true,
+            scrollY: window.scrollY,
+        }, '', window.location.href);
+    } catch (_) {}
+
+    initialiseTabIndicators(document);
+
+    window.addEventListener('pageshow', () => {
+        const saved = readScroll(pageKey(window.location.href));
+        if (saved !== null && Math.abs(saved - window.scrollY) > 2) {
+            requestAnimationFrame(() => window.scrollTo(0, saved));
+        }
+    }, { once: true });
+})();
+</script>
+
+<!-- CREATIVO_PAGE_SCRIPTS_START -->
 @stack('scripts')
+<!-- CREATIVO_PAGE_SCRIPTS_END -->
 
 </body>
 </html>

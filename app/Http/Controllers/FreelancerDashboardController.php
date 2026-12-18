@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CommissionSetting;
+use App\Services\CommissionQueueManager;
 use App\Models\FreelancerPortfolioItem;
 use App\Models\FreelancerProfile;
 use App\Models\MainCategory;
@@ -528,76 +529,31 @@ class FreelancerDashboardController extends Controller
         $profile = $this->getProfile($request);
 
         $validated = $request->validate([
-            'main_category_id' => [
-                'required',
-                'integer',
-                'exists:main_categories,id',
-            ],
-
-            'sub_category_id' => [
-                'required',
-                'integer',
-                'exists:sub_categories,id',
-            ],
-
-            'title' => [
-                'required',
-                'string',
-                'min:2',
-                'max:120',
-            ],
-
-            'description' => [
-                'nullable',
-                'string',
-                'max:3000',
-            ],
-
-            'is_sensitive' => [
-                'nullable',
-                'boolean',
-            ],
+            'main_category_id' => ['required', 'integer', 'exists:main_categories,id'],
+            'sub_category_id' => ['required', 'integer', 'exists:sub_categories,id'],
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'description' => ['nullable', 'string', 'max:3000'],
+            'is_sensitive' => ['nullable', 'boolean'],
+            'visibility' => ['required', Rule::in(['private', 'unlisted', 'public'])],
+            'aspect_ratio' => ['required', 'numeric', 'min:0.1', 'max:10'],
+            'media' => ['required', 'file', 'max:153600'],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ]);
 
         $mainId = (int) $validated['main_category_id'];
         $subId = (int) $validated['sub_category_id'];
-
         $this->ensureActivePair($profile, $mainId, $subId);
 
         $main = MainCategory::findOrFail($mainId);
-
         $mainSlug = Str::slug($main->slug ?: $main->name);
 
         $rules = [
-            'foto' => [
-                'kind' => 'image',
-                'mimes' => 'jpg,jpeg,png,webp,gif',
-            ],
-
-            'gambar' => [
-                'kind' => 'image',
-                'mimes' => 'jpg,jpeg,png,webp,gif',
-            ],
-
-            'video' => [
-                'kind' => 'video',
-                'mimes' => 'mp4,mov,webm,m4v',
-            ],
-
-            'animasi' => [
-                'kind' => 'mixed',
-                'mimes' => 'gif,webp,mp4,mov,webm,m4v',
-            ],
-
-            'audio' => [
-                'kind' => 'audio',
-                'mimes' => 'mp3,wav,ogg,m4a,aac,flac',
-            ],
-
-            'musik' => [
-                'kind' => 'audio',
-                'mimes' => 'mp3,wav,ogg,m4a,aac,flac',
-            ],
+            'foto' => 'jpg,jpeg,png,webp,gif',
+            'gambar' => 'jpg,jpeg,png,webp,gif',
+            'video' => 'mp4,mov,webm,m4v',
+            'animasi' => 'gif,webp,mp4,mov,webm,m4v',
+            'audio' => 'mp3,wav,ogg,m4a,aac,flac',
+            'musik' => 'mp3,wav,ogg,m4a,aac,flac',
         ];
 
         if (!isset($rules[$mainSlug])) {
@@ -606,177 +562,135 @@ class FreelancerDashboardController extends Controller
             ]);
         }
 
-        // Satu batas maksimal untuk seluruh jenis media.
-        $request->validate([
-            'media' => [
-                'required',
-                'file',
-                'mimes:' . $rules[$mainSlug]['mimes'],
-                'max:153600',
-            ],
-        ]);
-
         $file = $request->file('media');
-
-        if (!$file) {
+        if (!$file || !$file->isValid()) {
             throw ValidationException::withMessages([
-                'media' => 'File tidak ditemukan. Silakan pilih ulang.',
+                'media' => 'File media tidak valid atau upload terputus.',
             ]);
         }
 
-        if (!$file->isValid()) {
-            $uploadError = $file->getError();
-
-            $message = match ($uploadError) {
-                UPLOAD_ERR_INI_SIZE =>
-                    'PHP menolak file karena melewati upload_max_filesize.',
-
-                UPLOAD_ERR_FORM_SIZE =>
-                    'File melewati batas ukuran formulir.',
-
-                UPLOAD_ERR_PARTIAL =>
-                    'Upload terputus sebelum selesai.',
-
-                UPLOAD_ERR_NO_TMP_DIR =>
-                    'Folder temporary PHP tidak ditemukan.',
-
-                UPLOAD_ERR_CANT_WRITE =>
-                    'PHP gagal menulis file sementara.',
-
-                UPLOAD_ERR_EXTENSION =>
-                    'Upload dihentikan oleh ekstensi PHP.',
-
-                default =>
-                    'File gagal diterima oleh PHP.',
-            };
-
+        $size = (int) $file->getSize();
+        $maxUploadBytes = (int) (config('media.max_upload_size') ?: 150 * 1024 * 1024);
+        if ($size <= 0 || $size > $maxUploadBytes) {
             throw ValidationException::withMessages([
-                'media' => $message,
+                'media' => 'Ukuran file harus lebih dari 0 dan maksimal 150 MB.',
             ]);
         }
 
-        $size = $file->getSize();
-
-        $maxUploadBytes = (int) (
-            config('media.max_upload_size')
-            ?: (150 * 1024 * 1024)
-        );
-
-        if ($size === false || $size <= 0) {
+        $fileExtension = strtolower($file->getClientOriginalExtension());
+        if (!in_array($fileExtension, explode(',', $rules[$mainSlug]), true)) {
             throw ValidationException::withMessages([
-                'media' => 'Ukuran file tidak dapat dibaca.',
+                'media' => 'Format file tidak cocok dengan kategori Main.',
             ]);
         }
 
-        if ($size > $maxUploadBytes) {
+        $mime = (string) ($file->getMimeType() ?: '');
+        $detectedKind = str_starts_with($mime, 'video/')
+            ? 'video'
+            : (str_starts_with($mime, 'audio/')
+                ? 'audio'
+                : (str_starts_with($mime, 'image/') ? 'image' : null));
+
+        $allowedKinds = match ($mainSlug) {
+            'foto', 'gambar' => ['image'],
+            'video' => ['video'],
+            'animasi' => ['image', 'video'],
+            'audio', 'musik' => ['audio'],
+            default => [],
+        };
+
+        if (!$detectedKind || !in_array($detectedKind, $allowedKinds, true)) {
             throw ValidationException::withMessages([
-                'media' => 'Ukuran file melebihi batas maksimal 150 MB.',
+                'media' => 'Jenis file tidak sesuai dengan kategori Main.',
             ]);
         }
 
-        $mime = $file->getMimeType() ?? '';
-
-        if (str_starts_with($mime, 'video/')) {
-            $detectedKind = 'video';
-        } elseif (str_starts_with($mime, 'audio/')) {
-            $detectedKind = 'audio';
-        } elseif (str_starts_with($mime, 'image/')) {
-            $detectedKind = 'image';
-        } else {
-            $detectedKind = null;
-        }
-
-        $allowedKinds = $rules[$mainSlug]['kind'] === 'mixed'
-            ? ['image', 'video']
-            : [$rules[$mainSlug]['kind']];
-
-        if (
-            !$detectedKind ||
-            !in_array($detectedKind, $allowedKinds, true)
-        ) {
+        if (in_array($mainSlug, ['foto', 'gambar'], true) && $request->hasFile('thumbnail')) {
             throw ValidationException::withMessages([
-                'media' => 'Jenis file tidak cocok dengan kategori Main.',
+                'thumbnail' => 'Foto dan gambar menggunakan file utama sebagai thumbnail.',
+            ]);
+        }
+        if (!in_array($mainSlug, ['foto', 'gambar'], true) && !$request->hasFile('thumbnail')) {
+            throw ValidationException::withMessages([
+                'thumbnail' => 'Selesaikan crop thumbnail sebelum mengunggah karya ini.',
             ]);
         }
 
-        $size = $file->getSize();
-
-        if (!$size || $size > config('media.max_upload_size')) {
-            throw ValidationException::withMessages([
-                'media' => 'Ukuran file maksimal 150 MB.',
-            ]);
-        }
-
-        $path = $file->store(
-            'freelancers/' . $profile->id . '/portfolio',
-            'public'
-        );
-
+        $path = $file->store('freelancers/'.$profile->id.'/portfolio', 'public');
         if (!$path) {
             throw ValidationException::withMessages([
                 'media' => 'Gagal menyimpan file portofolio.',
             ]);
         }
 
-        $shouldCompress = $size > config('media.compression_threshold');
+        $thumbnailPath = null;
+        if ($request->hasFile('thumbnail')) {
+            $thumbnailPath = $request->file('thumbnail')->store(
+                'freelancers/'.$profile->id.'/portfolio/thumbnails',
+                'public'
+            );
+            if (!$thumbnailPath) {
+                Storage::disk('public')->delete($path);
+                throw ValidationException::withMessages([
+                    'thumbnail' => 'Gagal menyimpan thumbnail.',
+                ]);
+            }
+        } elseif ($detectedKind === 'image') {
+            $thumbnailPath = $path;
+        }
+
+        $aspectRatio = $detectedKind === 'audio' || $mainSlug === 'musik'
+            ? 1
+            : (float) $validated['aspect_ratio'];
+
+        $shouldCompress = $size > (int) config('media.compression_threshold', 50 * 1024 * 1024);
 
         $item = FreelancerPortfolioItem::create([
             'freelancer_id' => $profile->id,
             'main_category_id' => $mainId,
             'sub_category_id' => $subId,
-
             'title' => trim($validated['title']),
             'description' => $validated['description'] ?? null,
-
             'media_path' => $path,
+            'thumbnail_path' => $thumbnailPath,
+            'media_aspect_ratio' => $aspectRatio,
+            'visibility' => $validated['visibility'],
             'media_type' => $detectedKind,
-            'original_filename' => mb_substr(
-                basename($file->getClientOriginalName()),
-                0,
-                255
-            ),
+            'original_filename' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
             'mime_type' => $mime,
             'file_size' => $size,
-
-            'processing_status' => $shouldCompress
-                ? 'pending'
-                : 'ready',
-
+            'processing_status' => $shouldCompress ? 'pending' : 'ready',
             'processing_error' => null,
             'is_sensitive' => $request->boolean('is_sensitive'),
         ]);
 
-        // Masukkan ke antrean jika lebih dari 50 MB.
         if ($shouldCompress) {
             OptimizePortfolioMedia::dispatch($item->id);
         }
 
-        $item->load([
-            'mainCategory',
-            'subCategory',
-        ]);
+        $item->load(['mainCategory', 'subCategory']);
 
         $payload = [
             'id' => $item->id,
             'title' => $item->title,
+            'description' => $item->description,
+            'main_category_id' => $item->main_category_id,
+            'sub_category_id' => $item->sub_category_id,
             'media_type' => $item->media_type,
             'processing_status' => $item->processing_status,
             'main_category' => $item->mainCategory->name,
             'sub_category' => $item->subCategory->name,
             'file_size' => $item->file_size,
             'is_sensitive' => $item->is_sensitive,
-            'status_url' => route(
-                'freelancer.dashboard.portfolio.status',
-                $item->id
-            ),
-            'media_url' => $shouldCompress
-                ? null
-                : Storage::disk('public')->url($item->media_path),
+            'visibility' => $item->visibility,
+            'aspect_ratio' => $item->media_aspect_ratio,
+            'main_slug' => $mainSlug,
+            'status_url' => route('freelancer.dashboard.portfolio.status', $item->id),
+            'media_url' => $shouldCompress ? null : $request->getSchemeAndHttpHost().'/storage/'.ltrim($item->media_path, '/'),
+            'thumbnail_url' => $item->thumbnail_path ? $request->getSchemeAndHttpHost().'/storage/'.ltrim($item->thumbnail_path, '/') : null,
             'mime_type' => $item->mime_type,
-            'delete_url' => route(
-                'freelancer.dashboard.portfolio.destroy',
-                $item->id
-            ),
+            'delete_url' => route('freelancer.dashboard.portfolio.destroy', $item->id),
+            'update_url' => route('freelancer.dashboard.portfolio.update', $item->id),
         ];
 
         if ($request->expectsJson()) {
@@ -790,17 +704,206 @@ class FreelancerDashboardController extends Controller
 
         return $this->backToTab(
             'portfolio',
-            $shouldCompress
-                ? 'Upload berhasil. File sedang dioptimalkan.'
-                : 'Portofolio berhasil diunggah.',
+            $shouldCompress ? 'Upload berhasil. File sedang dioptimalkan.' : 'Portofolio berhasil diunggah.',
             $request
         );
+    }
+
+
+    public function editPortfolioModal(Request $request, int $item): View
+    {
+        $profile = $this->getProfile($request);
+        $profile->loadMissing('user');
+
+        $portfolioItem = $profile->portfolio()
+            ->with(['mainCategory', 'subCategory'])
+            ->findOrFail($item);
+
+        $activePairs = DB::table('profile_categories')
+            ->join(
+                'main_categories',
+                'profile_categories.main_category_id',
+                '=',
+                'main_categories.id'
+            )
+            ->join(
+                'sub_categories',
+                'profile_categories.sub_category_id',
+                '=',
+                'sub_categories.id'
+            )
+            ->where('profile_categories.freelancer_id', $profile->id)
+            ->select([
+                'main_categories.id as main_category_id',
+                'main_categories.name as main_category_name',
+                'main_categories.slug as main_category_slug',
+                'sub_categories.id as sub_category_id',
+                'sub_categories.name as sub_category_name',
+            ])
+            ->orderBy('main_categories.sort_order')
+            ->orderBy('sub_categories.sort_order')
+            ->get();
+
+        $mediaKind = $portfolioItem->media_type;
+        if ($mediaKind === 'mixed') {
+            $mime = (string) $portfolioItem->mime_type;
+            $mediaKind = str_starts_with($mime, 'video/')
+                ? 'video'
+                : (str_starts_with($mime, 'audio/')
+                    ? 'audio'
+                    : (str_starts_with($mime, 'image/') ? 'image' : 'mixed'));
+        }
+
+        return view('partials.portfolio-edit-modal-form', [
+            'portfolioItem' => $portfolioItem,
+            'activePairs' => $activePairs,
+            'mediaKind' => $mediaKind,
+            'avatarUrl' => $profile->user?->avatar_url,
+            'avatarInitial' => mb_strtoupper(mb_substr($profile->user?->name ?? 'C', 0, 1)),
+        ]);
+    }
+
+    public function updatePortfolio(Request $request, int $item): RedirectResponse|JsonResponse
+    {
+        $profile = $this->getProfile($request);
+        $portfolio = $profile->portfolio()->findOrFail($item);
+
+        $validated = $request->validate([
+            'main_category_id' => ['required', 'integer', 'exists:main_categories,id'],
+            'sub_category_id' => ['required', 'integer', 'exists:sub_categories,id'],
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'description' => ['nullable', 'string', 'max:3000'],
+            'visibility' => ['required', Rule::in(['private', 'unlisted', 'public'])],
+            'is_sensitive' => ['nullable', 'boolean'],
+            'aspect_ratio' => ['nullable', 'numeric', 'min:0.1', 'max:10'],
+            'media' => ['prohibited'],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ]);
+
+        $mainId = (int) $validated['main_category_id'];
+        $subId = (int) $validated['sub_category_id'];
+        $this->ensureActivePair($profile, $mainId, $subId);
+
+        $main = MainCategory::findOrFail($mainId);
+        $mainSlug = Str::slug($main->slug ?: $main->name);
+
+        $allowedCurrentKinds = match ($mainSlug) {
+            'foto', 'gambar' => ['image'],
+            'video' => ['video'],
+            'animasi' => ['image', 'video'],
+            'audio', 'musik' => ['audio'],
+            default => [],
+        };
+
+        $currentMediaKind = $portfolio->media_type;
+        if ($currentMediaKind === 'mixed') {
+            $mime = (string) $portfolio->mime_type;
+            $currentMediaKind = str_starts_with($mime, 'video/')
+                ? 'video'
+                : (str_starts_with($mime, 'audio/')
+                    ? 'audio'
+                    : (str_starts_with($mime, 'image/') ? 'image' : 'mixed'));
+        }
+
+        if (!in_array($currentMediaKind, $allowedCurrentKinds, true)) {
+            throw ValidationException::withMessages([
+                'main_category_id' => 'Kategori tidak sesuai dengan media yang sudah ada. Media utama tidak dapat diganti saat edit. Turunkan karya lalu unggah ulang untuk mengganti media.',
+            ]);
+        }
+
+        if ($request->hasFile('thumbnail') && in_array($mainSlug, ['foto', 'gambar'], true)) {
+            throw ValidationException::withMessages([
+                'thumbnail' => 'Foto dan gambar menggunakan media utama sebagai thumbnail.',
+            ]);
+        }
+
+        $disk = Storage::disk('public');
+        $oldMediaPath = $portfolio->media_path;
+        $oldThumbnailPath = $portfolio->thumbnail_path;
+
+        $updates = [
+            'main_category_id' => $mainId,
+            'sub_category_id' => $subId,
+            'title' => trim($validated['title']),
+            'description' => $validated['description'] ?? null,
+            'visibility' => $validated['visibility'],
+            'is_sensitive' => $request->boolean('is_sensitive'),
+        ];
+
+        if (array_key_exists('aspect_ratio', $validated) && $validated['aspect_ratio'] !== null) {
+            $updates['media_aspect_ratio'] = in_array($mainSlug, ['audio', 'musik'], true)
+                ? 1
+                : (float) $validated['aspect_ratio'];
+        }
+
+        if (in_array($mainSlug, ['foto', 'gambar'], true)) {
+            $updates['thumbnail_path'] = $portfolio->media_path;
+        }
+
+        $portfolio->update($updates);
+
+        if (
+            in_array($mainSlug, ['foto', 'gambar'], true)
+            && $oldThumbnailPath
+            && $oldThumbnailPath !== $oldMediaPath
+            && $disk->exists($oldThumbnailPath)
+        ) {
+            $disk->delete($oldThumbnailPath);
+        }
+
+        if ($request->hasFile('thumbnail')) {
+            $newThumbnailPath = $request->file('thumbnail')->store(
+                'freelancers/'.$profile->id.'/portfolio/thumbnails',
+                'public'
+            );
+
+            if (!$newThumbnailPath) {
+                throw ValidationException::withMessages([
+                    'thumbnail' => 'Gagal menyimpan thumbnail.',
+                ]);
+            }
+
+            $portfolio->update(['thumbnail_path' => $newThumbnailPath]);
+
+            if (
+                $oldThumbnailPath
+                && $oldThumbnailPath !== $oldMediaPath
+                && $oldThumbnailPath !== $newThumbnailPath
+                && $disk->exists($oldThumbnailPath)
+            ) {
+                $disk->delete($oldThumbnailPath);
+            }
+        }
+
+        if ($request->expectsJson()) {
+            $portfolio->refresh()->load(['mainCategory', 'subCategory']);
+
+            $thumbnailUrl = $portfolio->thumbnail_path
+                ? $request->getSchemeAndHttpHost().'/storage/'.ltrim($portfolio->thumbnail_path, '/')
+                : null;
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Karya portofolio berhasil diperbarui.',
+                'post' => [
+                    'id' => $portfolio->id,
+                    'title' => $portfolio->title,
+                    'description' => $portfolio->description,
+                    'visibility' => $portfolio->visibility,
+                    'is_sensitive' => (bool) $portfolio->is_sensitive,
+                    'main_category_name' => $portfolio->mainCategory?->name,
+                    'sub_category_name' => $portfolio->subCategory?->name,
+                    'thumbnail_url' => $thumbnailUrl,
+                ],
+            ]);
+        }
+
+        return $this->backToTab('portfolio', 'Karya portofolio berhasil diperbarui.', $request);
     }
 
     // =========================================
     // TAB 3: PORTFOLIO STATUS
     // =========================================
-
 
     public function portfolioStatus(
         Request $request,
@@ -834,7 +937,7 @@ class FreelancerDashboardController extends Controller
         );
 
         if ($fileExists && $canPlay) {
-            $mediaUrl = $disk->url($mediaPath);
+            $mediaUrl = $request->getSchemeAndHttpHost().'/storage/'.ltrim($mediaPath, '/');
         }
 
         $mimeType = $portfolio->mime_type;
@@ -873,6 +976,9 @@ class FreelancerDashboardController extends Controller
             'processing_error' => $portfolio->processing_error,
 
             'media_url' => $mediaUrl,
+            'thumbnail_url' => $portfolio->thumbnail_path ? $request->getSchemeAndHttpHost().'/storage/'.ltrim($portfolio->thumbnail_path, '/') : null,
+            'visibility' => $portfolio->visibility ?? 'public',
+            'aspect_ratio' => $portfolio->media_aspect_ratio ?? 1,
 
             'media_exists' => (bool) $fileExists,
 
@@ -881,10 +987,9 @@ class FreelancerDashboardController extends Controller
 
             'is_sensitive' => $portfolio->is_sensitive,
 
-            'delete_url' => route(
-                'freelancer.dashboard.portfolio.destroy',
-                $portfolio->id
-            ),
+            'delete_url' => route('freelancer.dashboard.portfolio.destroy', $portfolio->id),
+            'update_url' => route('freelancer.dashboard.portfolio.update', $portfolio->id),
+            'main_slug' => $portfolio->mainCategory?->slug,
         ]);
     }
 
@@ -903,6 +1008,16 @@ class FreelancerDashboardController extends Controller
 
         $disk = Storage::disk('public');
         $mediaPath = $portfolio->media_path;
+        $thumbnailPath = $portfolio->thumbnail_path;
+
+        if (
+            is_string($thumbnailPath) &&
+            trim($thumbnailPath) !== '' &&
+            $thumbnailPath !== $mediaPath &&
+            $disk->exists($thumbnailPath)
+        ) {
+            $disk->delete($thumbnailPath);
+        }
 
         if (
             is_string($mediaPath) &&
@@ -1074,88 +1189,56 @@ class FreelancerDashboardController extends Controller
 
         $validated = $request->validate([
             'is_open' => ['nullable', 'boolean'],
-
-            'closed_reason' => [
-                'nullable',
-                'string',
-                'max:500',
-            ],
-
+            'closed_reason' => ['nullable', 'string', 'max:500'],
             'work_status' => [
                 'required',
-                Rule::in([
-                    'free',
-                    'sedang_mengerjakan',
-                    'antrian_penuh',
-                    'hiatus',
-                ]),
+                Rule::in(['free', 'sedang_mengerjakan', 'antrian_penuh', 'hiatus']),
             ],
-
-            'status_note' => [
-                'nullable',
-                'string',
-                'max:500',
-            ],
-
-            'auto_sync_work_status' => [
-                'nullable',
-                'boolean',
-            ],
-
-            'max_slots' => [
+            'status_note' => ['nullable', 'string', 'max:500'],
+            'auto_sync_work_status' => ['nullable', 'boolean'],
+            'max_slots' => ['required', 'integer', 'min:1', 'max:50'],
+            'cancellation_policy' => [
                 'required',
-                'integer',
-                'min:1',
-                'max:50',
+                Rule::in(['before_accepted', 'after_accepted', 'work_in_progress']),
             ],
-
-            'tos_text' => [
-                'nullable',
-                'string',
-                'max:10000',
-            ],
-
-            'brief_template' => [
-                'nullable',
-                'string',
-                'max:10000',
-            ],
-
-            'chat_policy' => [
-                'required',
-                Rule::in([
-                    'all',
-                    'commission_only',
-                ]),
-            ],
+            'portfolio_license_price_idr' => ['nullable', 'integer', 'min:0', 'max:1000000000000'],
+            'tos_text' => ['nullable', 'string', 'max:10000'],
+            'brief_template' => ['nullable', 'string', 'max:10000'],
+            'chat_policy' => ['required', Rule::in(['all', 'commission_only'])],
         ]);
 
-        CommissionSetting::updateOrCreate(
-            [
-                'freelancer_id' => $profile->id,
-            ],
-            [
-                'is_open' => $request->boolean('is_open'),
-                'closed_reason' => $validated['closed_reason'] ?? null,
-                'work_status' => $validated['work_status'],
-                'status_note' => $validated['status_note'] ?? null,
-                'auto_sync_work_status' => $request->boolean(
-                    'auto_sync_work_status'
-                ),
-                'max_slots' => $validated['max_slots'],
-                'tos_text' => $validated['tos_text'] ?? null,
-                'brief_template' => $validated['brief_template'] ?? null,
-                'chat_policy' => $validated['chat_policy'],
-            ]
-        );
+        DB::transaction(function () use ($request, $profile, $validated) {
+            FreelancerProfile::query()
+                ->whereKey($profile->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            CommissionSetting::updateOrCreate(
+                ['freelancer_id' => $profile->id],
+                [
+                    'is_open' => $request->boolean('is_open'),
+                    'closed_reason' => $validated['closed_reason'] ?? null,
+                    'work_status' => $validated['work_status'],
+                    'status_note' => $validated['status_note'] ?? null,
+                    'auto_sync_work_status' => $request->boolean('auto_sync_work_status'),
+                    'max_slots' => $validated['max_slots'],
+                    'cancellation_policy' => $validated['cancellation_policy'],
+                    'portfolio_license_price_idr' => $validated['portfolio_license_price_idr'] ?? 0,
+                    'tos_text' => $validated['tos_text'] ?? null,
+                    'brief_template' => $validated['brief_template'] ?? null,
+                    'chat_policy' => $validated['chat_policy'],
+                ]
+            );
+
+            app(CommissionQueueManager::class)->promoteAvailableSlots((int) $profile->id);
+        }, 3);
 
         return $this->backToTab(
             'commission',
-            'Pengaturan komisi dan status berhasil disimpan.',
+            'Pengaturan komisi, batas slot, pembatalan, dan lisensi berhasil disimpan.',
             $request
         );
     }
-
     // =========================================
     // TAB 6: UPDATE VISIBILITY SETTINGS
     // =========================================

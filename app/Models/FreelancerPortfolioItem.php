@@ -15,6 +15,9 @@ class FreelancerPortfolioItem extends Model
         'description',
 
         'media_path',
+        'thumbnail_path',
+        'media_aspect_ratio',
+        'visibility',
         'media_type',
         'original_filename',
         'mime_type',
@@ -32,6 +35,7 @@ class FreelancerPortfolioItem extends Model
         return [
             'is_sensitive' => 'boolean',
             'file_size' => 'integer',
+            'media_aspect_ratio' => 'float',
             'optimized_at' => 'datetime',
         ];
     }

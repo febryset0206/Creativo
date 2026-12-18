@@ -15,19 +15,22 @@
     .fpv-hero{overflow:hidden;border:1px solid var(--border);border-radius:20px;background:var(--bg-surface)}
     .fpv-banner{height:210px;position:relative;overflow:hidden;background:linear-gradient(120deg,#22253a,#34304b 55%,#252b35)}
     .fpv-banner img{width:100%;height:100%;display:block;object-fit:cover}
-    .fpv-banner:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(0,0,0,.28))}
+    .fpv-banner:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.04) 18%,rgba(0,0,0,.28) 58%,var(--bg-surface) 100%)}
     .fpv-hero-body{padding:0 22px 22px}
-    .fpv-identity-row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:-44px;position:relative;z-index:1}
+    .fpv-identity-row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:-52px;position:relative;z-index:2}
     .fpv-identity{display:flex;align-items:flex-end;gap:14px;min-width:0}
     .fpv-avatar{width:94px;height:94px;display:grid;place-items:center;overflow:hidden;flex-shrink:0;border:4px solid var(--bg-surface);border-radius:50%;background:linear-gradient(135deg,#5865f2,#a855f7);color:#fff;font-size:30px;font-weight:850}
     .fpv-avatar img{width:100%;height:100%;object-fit:cover}
-    .fpv-name-wrap{min-width:0;padding-bottom:8px}
+    .fpv-name-wrap{min-width:0;margin-top:12px;padding-bottom:0}
     .fpv-name-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .fpv-name{margin:0;font-size:24px;font-weight:850;letter-spacing:-.5px;overflow-wrap:anywhere}
     .fpv-handle{margin:4px 0 0;color:var(--text-muted);font-size:12px}
     .fpv-verified{padding:4px 8px;border:1px solid rgba(88,101,242,.35);border-radius:20px;background:rgba(88,101,242,.12);color:#9ba5ff;font-size:10px;font-weight:800}
-    .fpv-identity-actions{display:flex;align-items:center;flex-shrink:0}
-    .fpv-social-actions{gap:8px;flex-wrap:wrap}
+    .fpv-identity-actions{display:flex;align-items:center;justify-content:flex-end;flex-shrink:0;margin-left:auto}
+    .fpv-social-actions{gap:7px;flex-wrap:wrap}
+    .fpv-identity-actions .fpv-social-btn{min-height:34px;padding:0 11px;border-radius:10px;font-size:10px}
+    .fpv-identity-actions .fpv-recommend-total{min-height:34px;padding:0 10px;gap:6px;border-radius:10px;font-size:10px}
+    .fpv-identity-actions .fpv-recommend-total strong,.fpv-identity-actions .fpv-social-count{min-width:20px;min-height:20px;padding:0 5px;font-size:9px}
     .fpv-recommend-total{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 14px;border:1px solid rgba(120,86,255,.38);border-radius:999px;background:rgba(120,86,255,.13);color:#c4b5fd;font-size:12px;font-weight:850;white-space:nowrap}.fpv-recommend-total strong{display:inline-grid;min-width:24px;min-height:24px;place-items:center;padding:0 7px;border-radius:999px;background:rgba(120,86,255,.24);color:#fff;font-size:11px;font-variant-numeric:tabular-nums}
     .fpv-action-form{margin:0}
     .fpv-social-btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 15px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;transition:background .15s,opacity .15s}
@@ -54,14 +57,15 @@
     .fpv-toast.is-leaving{opacity:0;transform:translate3d(0,-12px,0) scale(.97)}
     .fpv-toast-icon{width:28px;height:28px;display:grid;place-items:center;flex:0 0 28px;border-radius:50%;background:rgba(99,102,241,.2);color:#c4b5fd;font-size:15px}
     .fpv-toast.error{border-color:rgba(239,68,68,.4)}.fpv-toast.error .fpv-toast-icon{background:rgba(239,68,68,.16);color:#fca5a5}
-    @media(max-width:650px){.fpv-toast-host{top:calc(env(safe-area-inset-top,0px) + 14px);width:calc(100vw - 28px)}.fpv-identity-actions{justify-content:flex-start}}
+    @media(max-width:700px){.fpv-tabs{top:57px;scroll-margin-top:69px}}
+    @media(max-width:650px){.fpv-toast-host{top:calc(env(safe-area-inset-top,0px) + 14px);width:calc(100vw - 28px)}.fpv-identity-row{gap:8px}.fpv-identity-actions{width:auto;max-width:calc(100% - 90px);justify-content:flex-end}.fpv-identity-actions .fpv-social-btn{min-height:32px;padding:0 9px;font-size:9px}.fpv-name-wrap{margin-top:10px}}
     @media(prefers-reduced-motion:reduce){.fpv-social-btn,.fpv-toast{animation:none!important;transition:none!important}}
     .fpv-feedback{padding:11px 14px;margin-bottom:14px;border:1px solid var(--border);border-radius:11px;background:var(--bg-surface);color:var(--text-primary);font-size:12px;line-height:1.6}
     .fpv-feedback.success{border-color:rgba(35,165,90,.3);background:rgba(35,165,90,.08)}
     .fpv-feedback.error{border-color:rgba(242,63,66,.3);background:rgba(242,63,66,.08)}
-    .fpv-bio{max-width:850px;margin:14px 0;color:var(--text-secondary);font-size:13px;line-height:1.8;white-space:normal}
-    .fpv-category-list,.fpv-status-list,.fpv-tag-list{display:flex;flex-wrap:wrap;gap:8px}
-    .fpv-category{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;padding:7px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg-raised);font-size:10px;line-height:1.5}
+    .fpv-bio{max-width:850px;margin:17px 0;color:var(--text-secondary);font-size:13px;line-height:1.8;white-space:normal}
+    .fpv-category-list,.fpv-status-list,.fpv-tag-list{display:flex;flex-wrap:wrap;gap:6px}
+    .fpv-category{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;padding:5px 8px;border:1px solid var(--border);border-radius:9px;background:var(--bg-raised);font-size:9px;line-height:1.4}
     .fpv-category strong{font-weight:850}
     .fpv-category span{color:var(--text-secondary)}
     .fpv-status{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--border);border-radius:30px;background:var(--bg-raised);color:var(--text-secondary);font-size:10px;font-weight:750}
@@ -69,36 +73,51 @@
     .fpv-status.closed{border-color:rgba(240,178,50,.3);background:rgba(240,178,50,.1);color:#e9bd59}
     .fpv-status.hidden{color:var(--text-muted)}
     .fpv-section-label{margin:17px 0 8px;color:var(--text-muted);font-size:10px;font-weight:850;letter-spacing:.5px;text-transform:uppercase}
-    .fpv-tag{display:inline-flex;align-items:center;min-height:30px;padding:5px 10px;border:1px solid var(--border);border-radius:9px;background:var(--bg-raised);color:var(--text-primary);font-size:10px;font-weight:650}
+    .fpv-tag{display:inline-flex;align-items:center;min-height:27px;padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg-raised);color:var(--text-primary);font-size:9px;font-weight:650}
     .fpv-tag.wont{border-color:rgba(240,178,50,.3);background:rgba(240,178,50,.08);color:#e9bd59}
     .fpv-tag-empty{color:var(--text-muted);font-size:10px}
     .fpv-content{margin-top:20px}
-    .fpv-tabs{display:flex;gap:19px;overflow-x:auto;border-bottom:1px solid var(--border);scrollbar-width:thin}
-    .fpv-tab{min-height:47px;display:inline-flex;align-items:center;position:relative;padding:0 2px;color:var(--text-muted);font-size:12px;font-weight:750;white-space:nowrap}
+    .fpv-tabs{position:sticky;top:66px;z-index:19;background:var(--bg-canvas);scroll-margin-top:78px;display:flex;align-items:stretch;gap:19px;overflow-x:auto;overflow-y:hidden;border-bottom:1px solid var(--border);scrollbar-width:none;overscroll-behavior-x:contain}
+    .fpv-tabs::-webkit-scrollbar{display:none}
+    .fpv-tab{min-height:47px;display:inline-flex;align-items:center;align-self:stretch;flex:0 0 auto;position:relative;padding:0 2px;border:0;background:transparent;color:var(--text-muted);font:inherit;font-size:12px;font-weight:750;white-space:nowrap;cursor:pointer;transition:color .18s ease}
     .fpv-tab:hover{color:var(--text-primary)}
     .fpv-tab.active{color:var(--text-primary)}
-    .fpv-tab.active:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:5px;background:var(--primary)}
+    .fpv-tab:focus-visible{outline:2px solid var(--primary);outline-offset:-3px;border-radius:5px}
+    .fpv-tab-indicator{position:absolute;left:0;bottom:0;width:0;height:3px;border-radius:5px;background:var(--primary);transform:translate3d(0,0,0);transition:transform .46s cubic-bezier(.22,.68,0,1),width .46s cubic-bezier(.22,.68,0,1);pointer-events:none;will-change:transform,width}
+    .fpv-tab-viewport{width:100%;overflow:hidden;position:relative;touch-action:pan-y pinch-zoom;overscroll-behavior-x:contain}
+    .fpv-tab-track{display:flex;align-items:stretch;width:100%;transform:translate3d(0,0,0);transition:transform .48s cubic-bezier(.22,.68,0,1);will-change:transform}
+    .fpv-tab-panel{flex:0 0 100%;min-width:0;align-self:stretch}
+    .fpv-tab-panel[aria-hidden="true"]{pointer-events:none}
     .fpv-panel{margin-top:16px}
-    .fpv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+    @media(prefers-reduced-motion:reduce){.fpv-tab-indicator,.fpv-tab-track,.fpv-tab{transition:none!important}}
+    .fpv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:10px}
     .fpv-work-card,.fpv-price-card,.fpv-info-card{min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:15px;background:var(--bg-surface)}
-    .fpv-media{position:relative;min-height:170px;display:grid;place-items:center;overflow:hidden;background:var(--bg-raised)}
-    .fpv-media.fpv-media-linked{height:190px;min-height:190px}
-    .fpv-media.fpv-media-linked.fpv-media-audio{height:170px;min-height:170px}
-    .fpv-media img,.fpv-media video{width:100%;height:190px;display:block;object-fit:cover}
+    .fpv-work-card{position:relative;overflow:visible;border:0;border-radius:12px;background:transparent}
+    .fpv-media{position:relative;width:100%;min-height:0!important;height:auto!important;display:block;overflow:hidden;background:var(--bg-raised);aspect-ratio:var(--portfolio-ratio,1.5)}
+    .fpv-media-audio{--portfolio-ratio:1!important;aspect-ratio:1/1!important}
+    .fpv-media img,.fpv-media video{width:100%;height:100%;min-height:0;display:block;object-fit:cover}
+    .fpv-media-open img,.fpv-media-open video{height:100%;object-fit:cover}
+    .fpv-media-caption{position:absolute;right:0;bottom:0;left:0;z-index:4;display:flex;align-items:flex-end;min-height:76px;padding:28px 12px 11px;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.22) 34%,rgba(0,0,0,.9) 100%);color:#fff;font-size:12px;font-weight:850;line-height:1.35;text-shadow:0 1px 4px #0009;overflow-wrap:anywhere;pointer-events:none}
+    .fpv-media-caption span{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
     .fpv-media-open{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:hidden;text-decoration:none}
     .fpv-media-open img,.fpv-media-open video{height:100%}
-    .fpv-audio-preview{position:relative;display:flex;width:100%;height:100%;min-height:170px;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;padding:25px 13px 13px;background:linear-gradient(145deg,#30365f 0%,#20243f 52%,#10121e 100%);color:#fff;text-align:center}
-    .fpv-audio-preview-note{margin-top:3px;color:#f5f3ff;font-size:35px;line-height:1;text-shadow:0 4px 18px #0007}
+    .fpv-audio-preview{position:relative;display:grid;width:100%;height:100%;min-height:0;place-items:center;overflow:hidden;padding:0;background:linear-gradient(145deg,#30365f 0%,#20243f 52%,#10121e 100%);color:#fff;text-align:center}
+    .fpv-media-open>.fpv-audio-preview,.fpv-media>.fpv-audio-preview,.fpv-sensitive-body>.fpv-audio-preview{position:absolute;inset:0;width:100%;height:100%;min-height:100%;margin:0}
+    .fpv-audio-preview-note{position:absolute;top:50%;left:50%;display:grid;place-items:center;width:76px;height:76px;margin:0;transform:translate(-50%,-50%);border:1px solid #ffffff35;border-radius:50%;background:#ffffff12;color:#f5f3ff;font-size:42px;line-height:1;text-shadow:0 4px 18px #0007}
     .fpv-audio-preview-meta{width:100%;margin-top:auto;color:#fff;text-align:left;text-shadow:0 2px 9px #000a;overflow-wrap:anywhere}
     .fpv-audio-preview-creator{display:block;margin-bottom:3px;font-size:10px;font-weight:650;opacity:.94}
     .fpv-audio-preview-title{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:11px;font-weight:800;line-height:1.35}
     .fpv-post-actions{position:absolute;z-index:5;left:50%;bottom:10px;transform:translate(-50%,7px);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
-    .fpv-work-card:hover .fpv-post-actions,.fpv-work-card:focus-within .fpv-post-actions{transform:translate(-50%,0);opacity:1;pointer-events:auto}
-    @media(hover:none){.fpv-post-actions{transform:translate(-50%,0);opacity:1;pointer-events:auto}}
+    .fpv-work-card.actions-open .fpv-post-actions{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+    .fpv-work-body{display:none!important}
+    @media(min-width:900px){.fpv-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    @media(min-width:1250px){.fpv-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+    @media(max-width:560px){.fpv-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.fpv-work-card{border-radius:10px}.fpv-media-caption{min-height:58px;padding:22px 7px 7px;font-size:10px}}
     .fpv-no-media{padding:35px 15px;color:var(--text-muted);font-size:11px;text-align:center}
-    .fpv-sensitive{width:100%;padding:10px;background:rgba(240,178,50,.06)}
+    .fpv-sensitive{position:absolute;inset:0;width:100%;height:100%;padding:0;background:rgba(240,178,50,.06)}
     .fpv-sensitive summary{padding:10px;border:1px solid rgba(240,178,50,.3);border-radius:9px;color:#e9bd59;font-size:10px;font-weight:750;cursor:pointer;text-align:center}
-    .fpv-sensitive-body{padding-top:10px}
+    .fpv-sensitive-body{position:absolute;inset:0;padding:0;overflow:hidden}
+    .fpv-sensitive-body img{width:100%;height:100%;object-fit:cover}
     .fpv-work-body{padding:13px 14px 15px}
     .fpv-work-category{margin:0 0 5px;color:#9ba5ff;font-size:10px;font-weight:750}
     .fpv-work-title{margin:0;color:var(--text-primary);font-size:13px;font-weight:800;overflow-wrap:anywhere}
@@ -125,16 +144,16 @@
     .fpv-stat small{display:block;color:var(--text-muted);font-size:10px}
     .fpv-stat strong{display:block;margin-top:5px;color:var(--text-primary);font-size:19px;font-weight:850}
     .fpv-empty{padding:32px 18px;border:1px dashed var(--border);border-radius:14px;background:var(--bg-surface);color:var(--text-muted);font-size:11px;line-height:1.7;text-align:center}
-    @media(max-width:900px){.fpv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:650px){.fpv-banner{height:150px}.fpv-hero-body{padding:0 14px 17px}.fpv-identity-row{margin-top:-35px;align-items:flex-start}.fpv-identity-actions{width:100%;justify-content:flex-end;margin-top:10px}.fpv-avatar{width:76px;height:76px;font-size:24px}.fpv-name{font-size:19px}.fpv-name-wrap{padding-bottom:3px}.fpv-grid,.fpv-price-grid,.fpv-info-grid{grid-template-columns:1fr}.fpv-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.fpv-stat{padding:11px}.fpv-stat strong{font-size:16px}.fpv-toolbar{align-items:stretch}.fpv-toolbar>.fpv-button{width:100%}}
-    .fpv-social-btn.chat {
-        background: var(--primary);
-        color: #fff;
-    }
-
-    .fpv-social-btn.chat:hover {
-        background: var(--primary-hover);
-    }
+    @media(max-width:900px){.fpv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:650px){.fpv-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.fpv-banner{height:150px}.fpv-hero-body{padding:0 14px 17px}.fpv-identity-row{margin-top:-35px;align-items:flex-end}.fpv-identity-actions{width:auto;max-width:calc(100% - 84px);justify-content:flex-end;margin-top:0}.fpv-avatar{width:76px;height:76px;font-size:24px}.fpv-name{font-size:19px}.fpv-name-wrap{padding-bottom:3px}.fpv-price-grid,.fpv-info-grid{grid-template-columns:1fr}.fpv-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.fpv-stat{padding:11px}.fpv-stat strong{font-size:16px}.fpv-toolbar{align-items:stretch}.fpv-toolbar>.fpv-button{width:100%}}
+    .fpv-contact-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:24px}
+    .fpv-contact-btn{min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border:1px solid var(--border-strong,var(--border));border-radius:12px;font-size:12px;font-weight:850;text-decoration:none;transition:background .15s,border-color .15s,transform .15s}
+    .fpv-contact-btn:active{transform:scale(.99)}
+    .fpv-contact-message{background:var(--bg-raised);color:var(--text-primary)}
+    .fpv-contact-message:hover{background:var(--bg-selected);color:var(--text-primary)}
+    .fpv-contact-hire{border-color:#26965b;background:#26965b;color:#fff}
+    .fpv-contact-hire:hover{border-color:#21834f;background:#21834f;color:#fff}
+    @media(max-width:650px){.fpv-contact-actions{gap:8px;margin-top:20px}.fpv-contact-btn{min-height:46px;padding:0 10px;font-size:11px}}
 </style>
 @endpush
 
@@ -155,10 +174,6 @@
     // Pemilik dan pengunjung menggunakan URL profil yang sama: /freelancer/{handle}.
     $isOwner = (bool) ($isOwner ?? false);
     $isPublicProfile = !$isOwner;
-    $tabUrl = fn ($tab) => route('freelancer.public-profile', [
-        'handle' => $user->handle,
-        'tab' => $tab,
-    ]);
 @endphp
 
 <div class="fpv-wrap">
@@ -188,47 +203,14 @@
                             {{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}
                         @endif
                     </div>
-
-                    <div class="fpv-name-wrap">
-                        <div class="fpv-name-line">
-                            <h1 class="fpv-name" style="color:{{ $profile->role_color ?: 'var(--text-primary)' }}">
-                                {{ $user->name }}
-                            </h1>
-                            @if($profile->is_verified)
-                                <span class="fpv-verified">✓ Terverifikasi</span>
-                            @endif
-                        </div>
-                        <p class="fpv-handle">@ {{ $user->handle }}</p>
-                    </div>
                 </div>
 
-                <div class="fpv-identity-actions fpv-social-actions" aria-label="Aksi dan rekomendasi profil">
-                    @if(!$isOwner)
-                        <a
-                            href="{{ route('chat.open-freelancer', ['freelancer' => $profile->id]) }}"
-                            class="fpv-social-btn chat"
-                            aria-label="Chat dengan {{ $user->name }}"
-                        >
-                            <svg viewBox="0 0 24 24" width="16" height="16"
-                                fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round"
-                                aria-hidden="true">
-                                <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8
-                                    8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0
-                                    0 1-3.8-.9L3 21l1.9-5.7a8.4
-                                    8.4 0 0 1-.9-3.8 8.5 8.5 0 0
-                                    1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5
-                                    a8.5 8.5 0 0 1 8 8v.5z"></path>
-                            </svg>
-                            Chat
-                        </a>
-                    @endif
-
+                <div class="fpv-identity-actions fpv-social-actions" aria-label="Follow dan rekomendasi profil">
                     @if(!$isOwner)
                         @auth
                             <form method="POST" action="{{ route('freelancer.public-profile.follow', ['handle' => $user->handle]) }}" class="fpv-action-form" data-social-form="follow">
                                 @csrf
-                                <input type="hidden" name="tab" value="{{ $activeTab }}">
+                                <input type="hidden" name="tab" value="{{ $activeTab }}" data-profile-active-tab-input>
                                 <button type="submit" class="fpv-social-btn follow {{ ($isFollowing ?? false) ? 'active' : '' }}" aria-pressed="{{ ($isFollowing ?? false) ? 'true' : 'false' }}" data-social-button="follow">
                                     <span data-social-label>{{ ($isFollowing ?? false) ? '✓ Mengikuti' : '+ Follow' }}</span>
                                 </button>
@@ -245,7 +227,7 @@
                     @elseif(auth()->check())
                         <form method="POST" action="{{ route('freelancer.public-profile.recommend', ['handle' => $user->handle]) }}" class="fpv-action-form" data-social-form="recommend">
                             @csrf
-                            <input type="hidden" name="tab" value="{{ $activeTab }}">
+                            <input type="hidden" name="tab" value="{{ $activeTab }}" data-profile-active-tab-input>
                             <button type="submit" class="fpv-social-btn recommend {{ ($isRecommended ?? false) ? 'active' : '' }}" aria-pressed="{{ ($isRecommended ?? false) ? 'true' : 'false' }}" data-social-button="recommend">
                                 <span aria-hidden="true">✦</span>
                                 <span data-social-label>{{ ($isRecommended ?? false) ? 'Direkomendasikan' : 'Recommend' }}</span>
@@ -259,6 +241,16 @@
                         </a>
                     @endif
                 </div>
+            </div>
+
+            <div class="fpv-name-wrap">
+                <div class="fpv-name-line">
+                    <h1 class="fpv-name" style="color:{{ $profile->role_color ?: 'var(--text-primary)' }}">{{ $user->name }}</h1>
+                    @if($profile->is_verified)
+                        <span class="fpv-verified">✓ Terverifikasi</span>
+                    @endif
+                </div>
+                <p class="fpv-handle">&#64;{{ $user->handle }}</p>
             </div>
 
             <p class="fpv-bio">{{ $profile->bio ?: 'Belum ada bio singkat.' }}</p>
@@ -329,69 +321,82 @@
                     </div>
                 </div>
             </div>
+
+            @if(!$isOwner)
+                <div class="fpv-contact-actions" aria-label="Hubungi freelancer">
+                    <a href="{{ route('chat.open-freelancer', ['freelancer' => $profile->id]) }}" class="fpv-contact-btn fpv-contact-message">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"></path></svg>
+                        Message
+                    </a>
+                    <a href="{{ route('freelancer.hire', ['handle' => $user->handle]) }}" class="fpv-contact-btn fpv-contact-hire">
+                        Hire
+                    </a>
+                </div>
+            @endif
         </div>
     </section>
 
     <section class="fpv-content" id="fpv-profile-content">
-        <nav class="fpv-tabs" aria-label="Bagian profil freelancer">
-            <a href="{{ $tabUrl('portfolio') }}" class="fpv-tab {{ $activeTab === 'portfolio' ? 'active' : '' }}">
+        <nav class="fpv-tabs creativo-sticky-tabs" data-profile-tabs aria-label="Bagian profil freelancer" role="tablist">
+            <button type="button" class="fpv-tab {{ $activeTab === 'portfolio' ? 'active' : '' }}" data-profile-tab="portfolio" id="fpv-tab-portfolio" aria-controls="fpv-panel-portfolio" role="tab" aria-selected="{{ $activeTab === 'portfolio' ? 'true' : 'false' }}">
                 Portofolio ({{ $portfolioItems->count() }})
-            </a>
+            </button>
             @if($showPricing)
-                <a href="{{ $tabUrl('pricing') }}" class="fpv-tab {{ $activeTab === 'pricing' ? 'active' : '' }}">
+                <button type="button" class="fpv-tab {{ $activeTab === 'pricing' ? 'active' : '' }}" data-profile-tab="pricing" id="fpv-tab-pricing" aria-controls="fpv-panel-pricing" role="tab" aria-selected="{{ $activeTab === 'pricing' ? 'true' : 'false' }}">
                     Pricing
-                </a>
+                </button>
             @endif
-            <a href="{{ $tabUrl('commission') }}" class="fpv-tab {{ $activeTab === 'commission' ? 'active' : '' }}">
+            <button type="button" class="fpv-tab {{ $activeTab === 'commission' ? 'active' : '' }}" data-profile-tab="commission" id="fpv-tab-commission" aria-controls="fpv-panel-commission" role="tab" aria-selected="{{ $activeTab === 'commission' ? 'true' : 'false' }}">
                 Komisi & ToS
-            </a>
-            <a href="{{ $tabUrl('about') }}" class="fpv-tab {{ $activeTab === 'about' ? 'active' : '' }}">
+            </button>
+            <button type="button" class="fpv-tab {{ $activeTab === 'about' ? 'active' : '' }}" data-profile-tab="about" id="fpv-tab-about" aria-controls="fpv-panel-about" role="tab" aria-selected="{{ $activeTab === 'about' ? 'true' : 'false' }}">
                 Tentang
-            </a>
+            </button>
+            <span class="fpv-tab-indicator" data-profile-tab-indicator aria-hidden="true"></span>
         </nav>
 
-        @if($activeTab === 'portfolio')
+        <div class="fpv-tab-viewport" data-profile-viewport>
+            <div class="fpv-tab-track" data-profile-track>
+        <section class="fpv-tab-panel" data-profile-panel="portfolio" id="fpv-panel-portfolio" aria-labelledby="fpv-tab-portfolio" tabindex="0" role="tabpanel" aria-hidden="{{ $activeTab === 'portfolio' ? 'false' : 'true' }}" @if($activeTab !== 'portfolio') inert @endif>
             <div class="fpv-panel">
                 @if($portfolioItems->isEmpty())
                     <div class="fpv-empty">
                         Belum ada portofolio yang ditambahkan.
                     </div>
                 @else
-                    <div class="fpv-grid">
+                    <div class="fpv-grid" data-portfolio-post-context>
                         @foreach($portfolioItems as $item)
                             @php
                                 $mediaUrl = $assetUrl($item->media_path);
-                                $categoryLabel = ($item->mainCategory?->name ?? 'Kategori') . ' · ' . ($item->subCategory?->name ?? 'Umum');
-                            @endphp
-                            @php
                                 $itemMediaKind = $item->media_type === 'mixed'
                                     ? (str_starts_with((string) $item->mime_type, 'video/') ? 'video' : (str_starts_with((string) $item->mime_type, 'audio/') ? 'audio' : 'image'))
                                     : $item->media_type;
-                                $canOpenPost = !$item->is_sensitive && $item->processing_status === 'ready' && $profile->is_published;
+                                $thumbnailUrl = $assetUrl($item->thumbnail_path ?: ($itemMediaKind === 'image' ? $item->media_path : null));
+                                $mediaRatio = $itemMediaKind === 'audio' ? 1 : max(0.1, (float) ($item->media_aspect_ratio ?: 1.5));
+                                $categoryLabel = ($item->mainCategory?->name ?? 'Kategori') . ' · ' . ($item->subCategory?->name ?? 'Umum');
+                                $canOpenPost = !$item->is_sensitive
+                                    && in_array($item->processing_status, [null, 'ready'], true)
+                                    && ($isOwner || (($item->visibility ?? 'public') === 'public' && $profile->is_published));
+                                $isPublicCard = !$isOwner;
                             @endphp
-                            <article class="fpv-work-card" data-post-id="{{ $item->id }}">
-                                <div class="fpv-media {{ $canOpenPost ? 'fpv-media-linked' : '' }} {{ $itemMediaKind === 'audio' ? 'fpv-media-audio' : '' }}">
-
-                                    @if($item->is_sensitive)
+                            <article
+                                class="fpv-work-card {{ $isPublicCard ? 'fpv-public-card' : '' }}"
+                                data-post-id="{{ $item->id }}"
+                                style="--portfolio-ratio:{{ $mediaRatio }}"
+                                data-media-ratio="{{ $item->media_aspect_ratio ?? '' }}"
+                            >
+                                <div class="fpv-media {{ $itemMediaKind === 'audio' ? 'fpv-media-audio' : '' }}">
+                                    @if($item->is_sensitive && !$isOwner)
                                         <details class="fpv-sensitive">
                                             <summary>Konten sensitif · Klik untuk melihat</summary>
                                             <div class="fpv-sensitive-body">
-                                                @if($mediaUrl && $itemMediaKind === 'image')
-                                                    <img src="{{ $mediaUrl }}" alt="{{ $item->title }}" loading="lazy">
-                                                @elseif($mediaUrl && $itemMediaKind === 'audio')
-                                                    <div class="fpv-audio-preview">
-                                                        <span class="fpv-audio-preview-note" aria-hidden="true">♫</span>
-                                                        <span class="fpv-audio-preview-meta"><span class="fpv-audio-preview-creator">{{ $user->name }}</span><span class="fpv-audio-preview-title">{{ $item->title }}</span></span>
-                                                    </div>
-                                                @elseif($mediaUrl && $itemMediaKind === 'video')
-                                                    <video controls preload="metadata" playsinline><source src="{{ $mediaUrl }}" type="{{ $item->mime_type ?: 'video/mp4' }}"></video>
+                                                @if($thumbnailUrl)
+                                                    <img src="{{ $thumbnailUrl }}" alt="{{ $item->title }}" loading="lazy">
                                                 @else
-                                                    <div class="fpv-no-media">File media tidak tersedia.</div>
+                                                    <div class="fpv-audio-preview"><span class="fpv-audio-preview-note" aria-hidden="true">♫</span></div>
                                                 @endif
                                             </div>
                                         </details>
-                                    @elseif(!$mediaUrl)
-                                        <div class="fpv-no-media">File media tidak tersedia.</div>
                                     @elseif($canOpenPost)
                                         <a
                                             class="fpv-media-open"
@@ -400,58 +405,38 @@
                                             data-post-modal-url="{{ route('portfolio.show', ['item' => $item->id, 'modal' => 1]) }}"
                                             aria-label="Buka postingan {{ $item->title }}"
                                         >
-                                            @if($itemMediaKind === 'image')
-                                                <img src="{{ $mediaUrl }}" alt="{{ $item->title }}" loading="lazy">
-                                            @elseif($itemMediaKind === 'video')
-                                                <video muted playsinline preload="metadata"><source src="{{ $mediaUrl }}" type="{{ $item->mime_type ?: 'video/mp4' }}"></video>
+                                            @if($thumbnailUrl)
+                                                <img src="{{ $thumbnailUrl }}" alt="{{ $item->title }}" loading="lazy">
                                             @elseif($itemMediaKind === 'audio')
-                                                <span class="fpv-audio-preview">
-                                                    <span class="fpv-audio-preview-note" aria-hidden="true">♫</span>
-                                                    <span class="fpv-audio-preview-meta"><span class="fpv-audio-preview-creator">{{ $user->name }}</span><span class="fpv-audio-preview-title">{{ $item->title }}</span></span>
-                                                </span>
+                                                <span class="fpv-audio-preview"><span class="fpv-audio-preview-note" aria-hidden="true">♫</span></span>
+                                            @elseif($itemMediaKind === 'video' && $mediaUrl)
+                                                <video muted playsinline preload="metadata"><source src="{{ $mediaUrl }}" type="{{ $item->mime_type ?: 'video/mp4' }}"></video>
                                             @else
-                                                <span class="fpv-no-media">Buka file media</span>
+                                                <span class="fpv-no-media">Thumbnail belum tersedia</span>
                                             @endif
                                         </a>
                                         <div class="fpv-post-actions">
                                             @include('partials.post-action-bar', ['post' => $item, 'variant' => 'overlay'])
                                         </div>
-                                    @elseif($itemMediaKind === 'image')
-                                        <img src="{{ $mediaUrl }}" alt="{{ $item->title }}" loading="lazy">
+                                    @elseif($thumbnailUrl)
+                                        <img src="{{ $thumbnailUrl }}" alt="{{ $item->title }}" loading="lazy">
                                     @elseif($itemMediaKind === 'audio')
-                                        <div class="fpv-audio-preview">
-                                            <span class="fpv-audio-preview-note" aria-hidden="true">♫</span>
-                                            <span class="fpv-audio-preview-meta"><span class="fpv-audio-preview-creator">{{ $user->name }}</span><span class="fpv-audio-preview-title">{{ $item->title }}</span></span>
-                                        </div>
-                                    @elseif($itemMediaKind === 'video')
-                                        <video controls preload="metadata" playsinline><source src="{{ $mediaUrl }}" type="{{ $item->mime_type ?: 'video/mp4' }}"></video>
+                                        <div class="fpv-audio-preview"><span class="fpv-audio-preview-note" aria-hidden="true">♫</span></div>
                                     @else
-                                        <a href="{{ $mediaUrl }}" target="_blank" rel="noopener" class="fpv-no-media">Buka file media</a>
+                                        <div class="fpv-no-media">File media tidak tersedia.</div>
                                     @endif
+                                    <span class="fpv-media-caption"><span>{{ $item->title }}</span></span>
                                 </div>
-
-                                <div class="fpv-work-body">
-                                    <p class="fpv-work-category">{{ $categoryLabel }}</p>
-                                    @if(!$item->is_sensitive && $item->processing_status === 'ready' && $profile->is_published)
-                                        <a class="fpv-work-title" href="{{ route('portfolio.show', ['item' => $item->id]) }}" data-post-modal-open data-post-modal-url="{{ route('portfolio.show', ['item' => $item->id, 'modal' => 1]) }}" style="display:block;text-decoration:none">{{ $item->title }}</a>
-                                    @else
-                                        <h2 class="fpv-work-title">{{ $item->title }}</h2>
-                                    @endif
-                                    @if($item->description)
-                                        <p class="fpv-work-description">{{ $item->description }}</p>
-                                    @endif
-                                    @if($item->processing_status && $item->processing_status !== 'ready')
-                                        <span class="fpv-processing">Status media: {{ ucfirst($item->processing_status) }}</span>
-                                    @endif
-                                </div>
+                                @include('partials.post-context-menu', ['post' => $item, 'isOwner' => $isOwner])
                             </article>
                         @endforeach
                     </div>
                 @endif
             </div>
-        @endif
+        </section>
 
-        @if($activeTab === 'pricing')
+        @if($showPricing)
+        <section class="fpv-tab-panel" data-profile-panel="pricing" id="fpv-panel-pricing" aria-labelledby="fpv-tab-pricing" tabindex="0" role="tabpanel" aria-hidden="{{ $activeTab === 'pricing' ? 'false' : 'true' }}" @if($activeTab !== 'pricing') inert @endif>
             <div class="fpv-panel">
                 @if(!$showPricing)
                     <div class="fpv-empty">
@@ -506,9 +491,10 @@
                     </div>
                 @endif
             </div>
+        </section>
         @endif
 
-        @if($activeTab === 'commission')
+        <section class="fpv-tab-panel" data-profile-panel="commission" id="fpv-panel-commission" aria-labelledby="fpv-tab-commission" tabindex="0" role="tabpanel" aria-hidden="{{ $activeTab === 'commission' ? 'false' : 'true' }}" @if($activeTab !== 'commission') inert @endif>
             <div class="fpv-panel fpv-info-grid">
                 <article class="fpv-info-card">
                     <h3>Aturan & Ketentuan (ToS) Komisi</h3>
@@ -518,7 +504,7 @@
                 <article class="fpv-info-card">
                     <h3>Informasi Slot Komisi</h3>
                     <p>
-                        Maksimal slot: {{ $commissionSettings?->max_slots ?? 5 }}
+                        Maksimal komisi yang dikerjakan bersamaan: {{ $commissionSettings?->max_slots ?? 5 }}
                         <br>
                         @if($showOpenStatus)
                             Status komisi: {{ ($commissionSettings?->is_open ?? true) ? 'Terbuka' : 'Ditutup' }}
@@ -533,9 +519,9 @@
                     @endif
                 </article>
             </div>
-        @endif
+        </section>
 
-        @if($activeTab === 'about')
+        <section class="fpv-tab-panel" data-profile-panel="about" id="fpv-panel-about" aria-labelledby="fpv-tab-about" tabindex="0" role="tabpanel" aria-hidden="{{ $activeTab === 'about' ? 'false' : 'true' }}" @if($activeTab !== 'about') inert @endif>
             <div class="fpv-panel">
                 <div class="fpv-stat-grid">
                     <div class="fpv-stat">
@@ -556,10 +542,305 @@
                     <p>{{ $profile->bio ?: 'Belum ada deskripsi tentang kreator.' }}</p>
                 </div>
             </div>
-        @endif
+        </section>
+            </div>
+        </div>
     </section>
 </div>
 @include('partials.post-viewer-modal')
+
+@push('scripts')
+<script>
+(() => {
+    const root = document.getElementById('fpv-profile-content');
+    if (!root || root.dataset.persistentTabsReady === '1') return;
+
+    const nav = root.querySelector('[data-profile-tabs]');
+    const viewport = root.querySelector('[data-profile-viewport]');
+    const track = root.querySelector('[data-profile-track]');
+    const indicator = root.querySelector('[data-profile-tab-indicator]');
+    if (!nav || !viewport || !track || !indicator) return;
+
+    const tabs = Array.from(nav.querySelectorAll('[data-profile-tab]'));
+    const panels = Array.from(track.querySelectorAll('[data-profile-panel]'));
+    if (!tabs.length || !panels.length) return;
+
+    const panelByName = new Map(panels.map(panel => [panel.dataset.profilePanel, panel]));
+    const availableNames = new Set(tabs.map(tab => tab.dataset.profileTab));
+    const validTabs = tabs.filter(tab => panelByName.has(tab.dataset.profileTab));
+    if (!validTabs.length) return;
+
+    root.dataset.persistentTabsReady = '1';
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scrollPositions = new Map();
+    const activeTabInput = document.querySelectorAll('[data-profile-active-tab-input]');
+    let activeName = validTabs.find(tab => tab.classList.contains('active'))?.dataset.profileTab
+        || validTabs[0].dataset.profileTab;
+    let activeIndex = validTabs.findIndex(tab => tab.dataset.profileTab === activeName);
+    let pointerStart = null;
+    let horizontalDrag = false;
+    let suppressClick = false;
+
+    const panelFor = name => panelByName.get(name);
+
+    function moveIndicator(tab, animate = true) {
+        if (!tab) return;
+        if (!animate || reducedMotion) indicator.style.transition = 'none';
+        else indicator.style.removeProperty('transition');
+
+        indicator.style.width = `${tab.offsetWidth}px`;
+        indicator.style.transform = `translate3d(${tab.offsetLeft}px,0,0)`;
+
+        if (!animate || reducedMotion) {
+            requestAnimationFrame(() => indicator.style.removeProperty('transition'));
+        }
+    }
+
+    function updateTabAccessibility() {
+        validTabs.forEach(tab => {
+            const selected = tab.dataset.profileTab === activeName;
+            tab.classList.toggle('active', selected);
+            tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+            tab.tabIndex = selected ? 0 : -1;
+
+            const panel = panelFor(tab.dataset.profileTab);
+            if (panel) {
+                panel.setAttribute('aria-hidden', selected ? 'false' : 'true');
+                panel.inert = !selected;
+            }
+        });
+
+        activeTabInput.forEach(input => {
+            input.value = activeName;
+        });
+    }
+
+    function keepTabVisible(tab) {
+        const left = tab.offsetLeft;
+        const right = left + tab.offsetWidth;
+        const visibleLeft = nav.scrollLeft;
+        const visibleRight = visibleLeft + nav.clientWidth;
+
+        if (left < visibleLeft) {
+            nav.scrollTo({ left: Math.max(0, left - 12), behavior: reducedMotion ? 'auto' : 'smooth' });
+        } else if (right > visibleRight) {
+            nav.scrollTo({ left: right - nav.clientWidth + 12, behavior: reducedMotion ? 'auto' : 'smooth' });
+        }
+    }
+
+    function setTrackPosition(index, animate = true) {
+        if (!animate || reducedMotion) track.style.transition = 'none';
+        else track.style.removeProperty('transition');
+
+        track.style.transform = `translate3d(${-index * 100}%,0,0)`;
+
+        if (!animate || reducedMotion) {
+            requestAnimationFrame(() => track.style.removeProperty('transition'));
+        }
+    }
+
+    function saveCurrentScroll() {
+        scrollPositions.set(activeName, window.scrollY || window.pageYOffset || 0);
+    }
+
+    function goToTop() {
+        scrollPositions.set(activeName, 0);
+        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
+
+    function activateTab(name, options = {}) {
+        if (!availableNames.has(name) || !panelByName.has(name)) return;
+
+        if (name === activeName) {
+            if (options.resetIfActive !== false) goToTop();
+            return;
+        }
+
+        saveCurrentScroll();
+
+        const nextTab = validTabs.find(tab => tab.dataset.profileTab === name);
+        const nextIndex = validTabs.findIndex(tab => tab.dataset.profileTab === name);
+        if (!nextTab || nextIndex < 0) return;
+
+        activeName = name;
+        activeIndex = nextIndex;
+
+        updateTabAccessibility();
+        moveIndicator(nextTab);
+        keepTabVisible(nextTab);
+        setTrackPosition(activeIndex, true);
+
+        const savedPosition = scrollPositions.has(activeName)
+            ? scrollPositions.get(activeName)
+            : (window.scrollY || window.pageYOffset || 0);
+
+        if (!scrollPositions.has(activeName)) scrollPositions.set(activeName, savedPosition);
+
+        // Every panel stays mounted at the same width; restore only the tab's own page scroll.
+        window.scrollTo(0, savedPosition);
+    }
+
+    validTabs.forEach(tab => {
+        tab.addEventListener('click', () => activateTab(tab.dataset.profileTab));
+        tab.addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+
+            let nextIndex = activeIndex;
+            if (event.key === 'ArrowLeft') nextIndex = Math.max(0, activeIndex - 1);
+            if (event.key === 'ArrowRight') nextIndex = Math.min(validTabs.length - 1, activeIndex + 1);
+            if (event.key === 'Home') nextIndex = 0;
+            if (event.key === 'End') nextIndex = validTabs.length - 1;
+
+            const nextTab = validTabs[nextIndex];
+            activateTab(nextTab.dataset.profileTab, { resetIfActive: false });
+            nextTab.focus();
+        });
+    });
+
+    window.addEventListener('scroll', () => {
+        scrollPositions.set(activeName, window.scrollY || window.pageYOffset || 0);
+    }, { passive: true });
+
+    // Touch/pen swipes move the same persistent panel track; vertical page scrolling remains native.
+    viewport.addEventListener('pointerdown', event => {
+        if (!['touch', 'pen'].includes(event.pointerType)) return;
+        if (event.isPrimary === false) return;
+
+        pointerStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+        horizontalDrag = false;
+    }, { passive: true });
+
+    viewport.addEventListener('pointermove', event => {
+        if (!pointerStart || event.pointerId !== pointerStart.pointerId) return;
+
+        const deltaX = event.clientX - pointerStart.x;
+        const deltaY = event.clientY - pointerStart.y;
+
+        if (!horizontalDrag) {
+            if (Math.abs(deltaX) < 9 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.18) return;
+            horizontalDrag = true;
+            track.style.transition = 'none';
+            try { viewport.setPointerCapture(event.pointerId); } catch (_) {}
+        }
+
+        if (event.cancelable) event.preventDefault();
+
+        const baseOffset = -activeIndex * viewport.clientWidth;
+        const edgeResistance = (activeIndex === 0 && deltaX > 0)
+            || (activeIndex === validTabs.length - 1 && deltaX < 0) ? 0.28 : 1;
+
+        track.style.transform = `translate3d(${baseOffset + (deltaX * edgeResistance)}px,0,0)`;
+    }, { passive: false });
+
+    function finishSwipe(event) {
+        if (!pointerStart || (event && event.pointerId !== pointerStart.pointerId)) return;
+
+        if (horizontalDrag) {
+            const deltaX = (event?.clientX ?? pointerStart.x) - pointerStart.x;
+            const threshold = Math.min(110, Math.max(48, viewport.clientWidth * 0.16));
+
+            suppressClick = true;
+            requestAnimationFrame(() => { suppressClick = false; });
+
+            if (Math.abs(deltaX) >= threshold) {
+                const nextIndex = deltaX < 0
+                    ? Math.min(validTabs.length - 1, activeIndex + 1)
+                    : Math.max(0, activeIndex - 1);
+
+                if (nextIndex !== activeIndex) {
+                    activateTab(validTabs[nextIndex].dataset.profileTab, { resetIfActive: false });
+                } else {
+                    setTrackPosition(activeIndex, true);
+                }
+            } else {
+                setTrackPosition(activeIndex, true);
+            }
+        }
+
+        pointerStart = null;
+        horizontalDrag = false;
+    }
+
+    viewport.addEventListener('pointerup', finishSwipe, { passive: true });
+    viewport.addEventListener('pointercancel', () => {
+        pointerStart = null;
+        horizontalDrag = false;
+        setTrackPosition(activeIndex, true);
+    }, { passive: true });
+    viewport.addEventListener('click', event => {
+        if (!suppressClick) return;
+        event.preventDefault();
+        event.stopPropagation();
+    }, true);
+
+    // Initial position is set without an entrance animation to avoid a first-paint slide.
+    updateTabAccessibility();
+    setTrackPosition(activeIndex, false);
+    moveIndicator(validTabs[activeIndex], false);
+
+    if ('ResizeObserver' in window) {
+        const resizeObserver = new ResizeObserver(() => {
+            moveIndicator(validTabs[activeIndex], false);
+        });
+        resizeObserver.observe(nav);
+        validTabs.forEach(tab => resizeObserver.observe(tab));
+    } else {
+        window.addEventListener('resize', () => moveIndicator(validTabs[activeIndex], false), { passive: true });
+    }
+})();
+</script>
+@endpush
+
+@push('scripts')
+<script>
+(() => {
+    const cards = document.querySelectorAll('.fpv-work-card');
+
+    cards.forEach(card => {
+        if (card.dataset.mediaRatio) return;
+        const media = card.querySelector('.fpv-media img, .fpv-media video');
+        if (!media) return;
+        const applyRatio = (width, height) => {
+            if (width > 0 && height > 0) card.style.setProperty('--portfolio-ratio', String(width / height));
+        };
+        if (media instanceof HTMLImageElement) {
+            if (media.complete) applyRatio(media.naturalWidth, media.naturalHeight);
+            else media.addEventListener('load', () => applyRatio(media.naturalWidth, media.naturalHeight), { once:true });
+        } else if (media instanceof HTMLVideoElement) {
+            if (media.videoWidth && media.videoHeight) applyRatio(media.videoWidth, media.videoHeight);
+            else media.addEventListener('loadedmetadata', () => applyRatio(media.videoWidth, media.videoHeight), { once:true });
+        }
+    });
+
+    const windowsDesktop = /win/i.test(navigator.userAgentData?.platform || navigator.platform || '')
+        && matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
+    if (!windowsDesktop || !cards.length) return;
+
+    const closeMenus = () => document.querySelectorAll('.fpv-work-card.actions-open')
+        .forEach(card => card.classList.remove('actions-open'));
+
+    document.addEventListener('contextmenu', event => {
+        const card = event.target.closest?.('.fpv-work-card');
+        if (!card || !card.querySelector('.fpv-post-actions')) return;
+        event.preventDefault();
+        const wasOpen = card.classList.contains('actions-open');
+        closeMenus();
+        if (!wasOpen) card.classList.add('actions-open');
+    }, { signal: window.creativoPageController?.signal });
+
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.fpv-post-actions')) closeMenus();
+    }, true, { capture: true, signal: window.creativoPageController?.signal });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeMenus();
+    }, { signal: window.creativoPageController?.signal });
+})();
+</script>
+@endpush
+
 @endsection
 
 <div class="fpv-toast-host" aria-live="polite" aria-atomic="true">

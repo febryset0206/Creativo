@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\CommissionRequestController;
 use App\Http\Controllers\FreelancerDashboardController;
 use App\Http\Controllers\FreelancerProfileInteractionController;
 use App\Http\Controllers\FreelancerProfilePreviewController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\FreelancerPublicProfileController;
 use App\Http\Controllers\FreelancerUpgradeController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\SocialFeedController;
+use App\Http\Controllers\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 // HALAMAN UTAMA
@@ -61,10 +63,28 @@ Route::get('/stories/{story}', [SocialFeedController::class, 'showStory'])
     ->whereNumber('story')
     ->name('stories.show');
 
+// FORM PENGAJUAN KOMISI — LOGIN WAJIB
+Route::get('/freelancer/{handle}/hire', [CommissionRequestController::class, 'create'])
+    ->where('handle', '[A-Za-z0-9_]+')
+    ->middleware('auth')
+    ->name('freelancer.hire');
+
+// CHECKOUT PEMBAYARAN DUMMY — DAPAT DIBUKA DARI QR DI PERANGKAT LAIN
+Route::get('/pembayaran/demo/{token}', [PaymentController::class, 'checkout'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->name('payments.checkout');
+
+Route::post('/pembayaran/demo/{token}/bayar', [PaymentController::class, 'completeCheckout'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->middleware('throttle:10,1')
+    ->name('payments.checkout.complete');
+
 // PROFIL FREELANCER PUBLIK
 Route::get('/freelancer/{handle}', [FreelancerPublicProfileController::class, 'show'])
     ->where('handle', '(?!dashboard-profil$|preview-profil$|upgrade$|komisi-masuk$|pendapatan$)[A-Za-z0-9_]+')
     ->name('freelancer.public-profile');
+
+require __DIR__.'/creativo-post-actions.php';
 
 // ============================================
 // HALAMAN DAN AKSI YANG WAJIB LOGIN
@@ -75,11 +95,33 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
+    Route::post('/freelancer/{handle}/hire', [CommissionRequestController::class, 'store'])
+        ->where('handle', '[A-Za-z0-9_]+')
+        ->middleware('throttle:5,1')
+        ->name('freelancer.hire.store');
+
+    Route::patch('/pesanan-saya/{commissionRequest}/cancel', [CommissionRequestController::class, 'cancel'])
+        ->whereNumber('commissionRequest')
+        ->name('orders.cancel');
+
+    Route::patch('/pesanan-saya/{commissionRequest}/sample/review', [CommissionRequestController::class, 'reviewSample'])
+        ->whereNumber('commissionRequest')
+        ->name('orders.sample.review');
+
+    Route::patch('/pesanan-saya/{commissionRequest}/final/accept', [CommissionRequestController::class, 'acceptFinal'])
+        ->whereNumber('commissionRequest')
+        ->name('orders.final.accept');
+
+    Route::get('/pesanan-saya/{commissionRequest}/submissions/{submission}', [CommissionRequestController::class, 'downloadSubmission'])
+        ->whereNumber('commissionRequest')
+        ->whereNumber('submission')
+        ->name('orders.submissions.download');
+
     // ----------------------------------------
     // MENU AKUN
     // ----------------------------------------
 
-    Route::get('/pesanan-saya', [PageController::class, 'orders'])
+    Route::get('/pesanan-saya', [CommissionRequestController::class, 'clientIndex'])
         ->name('orders');
 
     Route::get('/chat', [PageController::class, 'chat'])
@@ -207,6 +249,24 @@ Route::middleware('auth')->group(function () {
         ->name('freelancer.public-profile.recommend');
 
     // ----------------------------------------
+    // DUMMY PAYMENT
+    // ----------------------------------------
+    
+    Route::get('/pembayaran/{commissionRequest}', [PaymentController::class, 'show'])
+        ->whereNumber('commissionRequest')
+        ->name('payments.show');
+
+    Route::post('/pembayaran/{commissionRequest}/metode', [PaymentController::class, 'selectMethod'])
+        ->whereNumber('commissionRequest')
+        ->middleware('throttle:10,1')
+        ->name('payments.method');
+
+    Route::post('/pembayaran/{commissionRequest}/bayar', [PaymentController::class, 'complete'])
+        ->whereNumber('commissionRequest')
+        ->middleware('throttle:10,1')
+        ->name('payments.complete');
+
+    // ----------------------------------------
     // AREA FREELANCER
     // ----------------------------------------
 
@@ -256,6 +316,14 @@ Route::middleware('auth')->group(function () {
             Route::post('/dashboard-profil/portofolio', [FreelancerDashboardController::class, 'storePortfolio'])
                 ->name('dashboard.portfolio.store');
 
+            Route::get('/dashboard-profil/portofolio/{item}/edit-modal', [FreelancerDashboardController::class, 'editPortfolioModal'])
+                ->whereNumber('item')
+                ->name('dashboard.portfolio.edit-modal');
+
+            Route::put('/dashboard-profil/portofolio/{item}', [FreelancerDashboardController::class, 'updatePortfolio'])
+                ->whereNumber('item')
+                ->name('dashboard.portfolio.update');
+
             Route::delete('/dashboard-profil/portofolio/{item}', [FreelancerDashboardController::class, 'destroyPortfolio'])
                 ->name('dashboard.portfolio.destroy');
 
@@ -278,8 +346,28 @@ Route::middleware('auth')->group(function () {
                 ->name('dashboard.visibility.update');
 
             // MENU FREELANCER LAIN
-            Route::get('/komisi-masuk', [PageController::class, 'incomingCommissions'])
+            Route::get('/komisi-masuk', [CommissionRequestController::class, 'freelancerIndex'])
                 ->name('commissions');
+
+            Route::patch('/komisi-masuk/{commissionRequest}/status', [CommissionRequestController::class, 'updateStatus'])
+                ->whereNumber('commissionRequest')
+                ->name('commissions.status');
+
+            Route::post('/komisi-masuk/{commissionRequest}/sample', [CommissionRequestController::class, 'submitSample'])
+                ->whereNumber('commissionRequest')
+                ->name('commissions.sample.store');
+
+            Route::post('/komisi-masuk/{commissionRequest}/final', [CommissionRequestController::class, 'submitFinal'])
+                ->whereNumber('commissionRequest')
+                ->name('commissions.final.store');
+
+            Route::patch('/komisi-masuk/{commissionRequest}/cancellation', [CommissionRequestController::class, 'cancellationDecision'])
+                ->whereNumber('commissionRequest')
+                ->name('commissions.cancellation.decision');
+
+            Route::post('/komisi-masuk/{commissionRequest}/portfolio', [CommissionRequestController::class, 'releaseAsPortfolio'])
+                ->whereNumber('commissionRequest')
+                ->name('commissions.portfolio.release');
 
             Route::get('/pendapatan', [PageController::class, 'earnings'])
                 ->name('earnings');

@@ -73,12 +73,12 @@ class SocialFeedController extends Controller
             ->paginate(8)
             ->withQueryString();
 
-        $stories = $this->storyGroups($viewerId);
+        $stories = $viewerId ? $this->storyGroups($viewerId) : collect();
         $ownStory = $viewerId
             ? $stories->first(fn ($group) => (int) $group['user']->id === (int) $viewerId)
             : null;
         $stories = $stories
-            ->reject(fn ($group) => $viewerId && (int) $group['user']->id === (int) $viewerId)
+            ->reject(fn ($group) => (int) $group['user']->id === (int) $viewerId)
             ->values();
 
         return view('pages.home-feed', [
@@ -117,135 +117,137 @@ class SocialFeedController extends Controller
             ->unique()
             ->values();
 
-        $posts = null;
-        $creators = null;
+        // Both result sets are loaded because Explore uses client-side persistent tabs.
+        $query = $this->portfolioPosts($request->user()?->id);
 
-        if ($tab === 'content') {
-            $query = $this->portfolioPosts($request->user()?->id);
+        if ($queryText !== '') {
+            $query->where(function ($builder) use ($queryText) {
+                $builder->where('title', 'like', '%'.$queryText.'%')
+                    ->orWhere('description', 'like', '%'.$queryText.'%')
+                    ->orWhereHas('freelancerProfile.user', function ($userQuery) use ($queryText) {
+                        $userQuery->where('name', 'like', '%'.$queryText.'%')
+                            ->orWhere('handle', 'like', '%'.$queryText.'%');
+                    });
+            });
+        }
 
-            if ($queryText !== '') {
-                $query->where(function ($builder) use ($queryText) {
-                    $builder->where('title', 'like', '%'.$queryText.'%')
-                        ->orWhere('description', 'like', '%'.$queryText.'%')
-                        ->orWhereHas('freelancerProfile.user', function ($userQuery) use ($queryText) {
-                            $userQuery->where('name', 'like', '%'.$queryText.'%')
-                                ->orWhere('handle', 'like', '%'.$queryText.'%');
-                        });
-                });
+        if ($mainCategoryId) {
+            $query->where('main_category_id', $mainCategoryId);
+        }
+
+        if ($subCategoryId) {
+            $query->where('sub_category_id', $subCategoryId);
+        }
+
+        if ($minPrice !== null || $maxPrice !== null) {
+            $pricedProfiles = DB::table('pricing_packages')
+                ->leftJoin('visibility_settings', 'visibility_settings.freelancer_id', '=', 'pricing_packages.freelancer_id')
+                ->where(function ($visibility) {
+                    $visibility->whereNull('visibility_settings.show_pricing')
+                        ->orWhere('visibility_settings.show_pricing', true);
+                })
+                ->select('pricing_packages.freelancer_id')
+                ->groupBy('pricing_packages.freelancer_id');
+
+            if ($minPrice !== null) {
+                $pricedProfiles->havingRaw('MIN(pricing_packages.base_price_idr) >= ?', [$minPrice]);
             }
 
-            if ($mainCategoryId) {
-                $query->where('main_category_id', $mainCategoryId);
+            if ($maxPrice !== null) {
+                $pricedProfiles->havingRaw('MIN(pricing_packages.base_price_idr) <= ?', [$maxPrice]);
             }
 
-            if ($subCategoryId) {
-                $query->where('sub_category_id', $subCategoryId);
-            }
+            $query->whereIn('freelancer_id', $pricedProfiles);
+        }
 
-            if ($minPrice !== null || $maxPrice !== null) {
-                $pricedProfiles = DB::table('pricing_packages')
-                    ->leftJoin('visibility_settings', 'visibility_settings.freelancer_id', '=', 'pricing_packages.freelancer_id')
-                    ->where(function ($visibility) {
-                        $visibility->whereNull('visibility_settings.show_pricing')
-                            ->orWhere('visibility_settings.show_pricing', true);
-                    })
-                    ->select('pricing_packages.freelancer_id')
-                    ->groupBy('pricing_packages.freelancer_id');
-
-                if ($minPrice !== null) {
-                    $pricedProfiles->havingRaw('MIN(pricing_packages.base_price_idr) >= ?', [$minPrice]);
-                }
-
-                if ($maxPrice !== null) {
-                    $pricedProfiles->havingRaw('MIN(pricing_packages.base_price_idr) <= ?', [$maxPrice]);
-                }
-
-                $query->whereIn('freelancer_id', $pricedProfiles);
-            }
-
-            if ($onlyOpen) {
-                $query->whereHas('freelancerProfile', function ($profile) {
-                    $profile->whereHas('commissionSettings', fn ($settings) => $settings->where('is_open', true))
-                        ->where(function ($visibility) {
-                            $visibility->whereDoesntHave('visibilitySettings')
-                                ->orWhereHas('visibilitySettings', fn ($settings) => $settings->where('show_open_status', true));
-                        });
-                });
-            }
-
-            foreach ($doTagIds as $tagId) {
-                $query->whereHas('freelancerProfile.doTags', fn ($tags) => $tags->where('tags.id', $tagId));
-            }
-
-            foreach ($wontDoTagIds as $tagId) {
-                $query->whereHas('freelancerProfile.wontDoTags', fn ($tags) => $tags->where('tags.id', $tagId));
-            }
-
-            $posts = $query->orderByDesc('created_at')->paginate(18)->withQueryString();
-        } else {
-            $query = FreelancerProfile::query()
-                ->with(['user', 'mainCategories', 'doTags', 'wontDoTags', 'commissionSettings', 'visibilitySettings'])
-                ->withCount('portfolio')
-                ->where('is_published', true)
-                ->whereHas('user', fn ($user) => $user->where('account_type', 'freelancer'));
-
-            if ($queryText !== '') {
-                $query->where(function ($builder) use ($queryText) {
-                    $builder->where('bio', 'like', '%'.$queryText.'%')
-                        ->orWhereHas('user', function ($userQuery) use ($queryText) {
-                            $userQuery->where('name', 'like', '%'.$queryText.'%')
-                                ->orWhere('handle', 'like', '%'.$queryText.'%');
-                        });
-                });
-            }
-
-            if ($mainCategoryId) {
-                $query->whereHas('mainCategories', fn ($categories) => $categories->where('main_categories.id', $mainCategoryId));
-            }
-
-            if ($subCategoryId) {
-                $query->whereHas('subCategories', fn ($categories) => $categories->where('sub_categories.id', $subCategoryId));
-            }
-
-            if ($minPrice !== null || $maxPrice !== null) {
-                $pricedProfiles = DB::table('pricing_packages')
-                    ->leftJoin('visibility_settings', 'visibility_settings.freelancer_id', '=', 'pricing_packages.freelancer_id')
-                    ->where(function ($visibility) {
-                        $visibility->whereNull('visibility_settings.show_pricing')
-                            ->orWhere('visibility_settings.show_pricing', true);
-                    })
-                    ->select('pricing_packages.freelancer_id')
-                    ->groupBy('pricing_packages.freelancer_id');
-
-                if ($minPrice !== null) {
-                    $pricedProfiles->havingRaw('MIN(pricing_packages.base_price_idr) >= ?', [$minPrice]);
-                }
-
-                if ($maxPrice !== null) {
-                    $pricedProfiles->havingRaw('MIN(pricing_packages.base_price_idr) <= ?', [$maxPrice]);
-                }
-
-                $query->whereIn('id', $pricedProfiles);
-            }
-
-            if ($onlyOpen) {
-                $query->whereHas('commissionSettings', fn ($settings) => $settings->where('is_open', true))
+        if ($onlyOpen) {
+            $query->whereHas('freelancerProfile', function ($profile) {
+                $profile->whereHas('commissionSettings', fn ($settings) => $settings->where('is_open', true))
                     ->where(function ($visibility) {
                         $visibility->whereDoesntHave('visibilitySettings')
                             ->orWhereHas('visibilitySettings', fn ($settings) => $settings->where('show_open_status', true));
                     });
-            }
-
-            foreach ($doTagIds as $tagId) {
-                $query->whereHas('doTags', fn ($tags) => $tags->where('tags.id', $tagId));
-            }
-
-            foreach ($wontDoTagIds as $tagId) {
-                $query->whereHas('wontDoTags', fn ($tags) => $tags->where('tags.id', $tagId));
-            }
-
-            $creators = $query->latest()->paginate(12)->withQueryString();
+            });
         }
+
+        foreach ($doTagIds as $tagId) {
+            $query->whereHas('freelancerProfile.doTags', fn ($tags) => $tags->where('tags.id', $tagId));
+        }
+
+        foreach ($wontDoTagIds as $tagId) {
+            $query->whereHas('freelancerProfile.wontDoTags', fn ($tags) => $tags->where('tags.id', $tagId));
+        }
+
+        $posts = $query->orderByDesc('created_at')
+            ->paginate(18, ['*'], 'content_page')
+            ->withQueryString()
+            ->appends(['tab' => 'content']);
+
+        $query = FreelancerProfile::query()
+            ->with(['user', 'mainCategories', 'doTags', 'wontDoTags', 'commissionSettings', 'visibilitySettings'])
+            ->withCount('portfolio')
+            ->where('is_published', true)
+            ->whereHas('user', fn ($user) => $user->where('account_type', 'freelancer'));
+
+        if ($queryText !== '') {
+            $query->where(function ($builder) use ($queryText) {
+                $builder->where('bio', 'like', '%'.$queryText.'%')
+                    ->orWhereHas('user', function ($userQuery) use ($queryText) {
+                        $userQuery->where('name', 'like', '%'.$queryText.'%')
+                            ->orWhere('handle', 'like', '%'.$queryText.'%');
+                    });
+            });
+        }
+
+        if ($mainCategoryId) {
+            $query->whereHas('mainCategories', fn ($categories) => $categories->where('main_categories.id', $mainCategoryId));
+        }
+
+        if ($subCategoryId) {
+            $query->whereHas('subCategories', fn ($categories) => $categories->where('sub_categories.id', $subCategoryId));
+        }
+
+        if ($minPrice !== null || $maxPrice !== null) {
+            $pricedProfiles = DB::table('pricing_packages')
+                ->leftJoin('visibility_settings', 'visibility_settings.freelancer_id', '=', 'pricing_packages.freelancer_id')
+                ->where(function ($visibility) {
+                    $visibility->whereNull('visibility_settings.show_pricing')
+                        ->orWhere('visibility_settings.show_pricing', true);
+                })
+                ->select('pricing_packages.freelancer_id')
+                ->groupBy('pricing_packages.freelancer_id');
+
+            if ($minPrice !== null) {
+                $pricedProfiles->havingRaw('MIN(pricing_packages.base_price_idr) >= ?', [$minPrice]);
+            }
+
+            if ($maxPrice !== null) {
+                $pricedProfiles->havingRaw('MIN(pricing_packages.base_price_idr) <= ?', [$maxPrice]);
+            }
+
+            $query->whereIn('id', $pricedProfiles);
+        }
+
+        if ($onlyOpen) {
+            $query->whereHas('commissionSettings', fn ($settings) => $settings->where('is_open', true))
+                ->where(function ($visibility) {
+                    $visibility->whereDoesntHave('visibilitySettings')
+                        ->orWhereHas('visibilitySettings', fn ($settings) => $settings->where('show_open_status', true));
+                });
+        }
+
+        foreach ($doTagIds as $tagId) {
+            $query->whereHas('doTags', fn ($tags) => $tags->where('tags.id', $tagId));
+        }
+
+        foreach ($wontDoTagIds as $tagId) {
+            $query->whereHas('wontDoTags', fn ($tags) => $tags->where('tags.id', $tagId));
+        }
+
+        $creators = $query->latest()
+            ->paginate(12, ['*'], 'creators_page')
+            ->withQueryString()
+            ->appends(['tab' => 'creators']);
 
         $mainCategories = MainCategory::with('subCategories')->orderBy('sort_order')->get();
         $doTags = Tag::where('type', 'do')->orderBy('name')->get();
@@ -425,6 +427,9 @@ class SocialFeedController extends Controller
 
     public function createStory(Request $request): View
     {
+        $user = $request->user();
+        abort_unless($user && $user->account_type === 'freelancer' && $user->freelancerProfile, 403);
+
         $portfolioItems = collect();
         $selectedPortfolioId = $request->integer('portfolio') ?: null;
         $profile = $request->user()->freelancerProfile;
@@ -441,6 +446,9 @@ class SocialFeedController extends Controller
 
     public function storeStory(Request $request): RedirectResponse
     {
+        $user = $request->user();
+        abort_unless($user && $user->account_type === 'freelancer' && $user->freelancerProfile, 403);
+
         $validated = $request->validate([
             'media' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif,mp4,mov,webm,m4v', 'max:153600'],
             'portfolio_item_id' => ['nullable', 'integer', 'exists:freelancer_portfolio_items,id'],
@@ -450,7 +458,6 @@ class SocialFeedController extends Controller
             'duration_seconds' => ['nullable', 'integer', 'min:1', 'max:30'],
         ]);
 
-        $user = $request->user();
         $file = $request->file('media');
         $portfolioItem = null;
 
@@ -594,6 +601,10 @@ class SocialFeedController extends Controller
             ])
             ->where('processing_status', 'ready')
             ->where('is_sensitive', false)
+            ->where(function ($visibility) {
+                $visibility->where('visibility', 'public')
+                    ->orWhereNull('visibility');
+            })
             ->whereHas('freelancerProfile', function ($profile) {
                 $profile->where('is_published', true)
                     ->whereHas('user', fn ($user) => $user->where('account_type', 'freelancer'));
@@ -661,41 +672,58 @@ class SocialFeedController extends Controller
 
     private function storyGroups(?int $viewerId = null): Collection
     {
-        $stories = Story::query()
-            ->with('user')
-            ->active()
-            ->whereHas('user', fn ($user) => $user->where('account_type', 'freelancer'))
-            ->whereHas('user.freelancerProfile', fn ($profile) => $profile->where('is_published', true))
-            ->orderBy('created_at')
-            ->get()
-            ->groupBy('user_id')
-            ->map(function ($items) {
-                return [
-                    'user' => $items->first()->user,
-                    'entry' => $items->first(),
-                    'count' => $items->count(),
-                ];
-            })
-            ->values();
-
-        if ($viewerId) {
-            $ownStories = Story::query()
-                ->with('user')
-                ->active()
-                ->where('user_id', $viewerId)
-                ->orderBy('created_at')
-                ->get();
-
-            if ($ownStories->isNotEmpty()) {
-                $stories->prepend([
-                    'user' => $ownStories->first()->user,
-                    'entry' => $ownStories->first(),
-                    'count' => $ownStories->count(),
-                ]);
-            }
+        if (!$viewerId) {
+            return collect();
         }
 
-        return $stories;
+        $followedUserIds = DB::table('freelancer_follows')
+            ->join('freelancer_profiles', 'freelancer_profiles.id', '=', 'freelancer_follows.freelancer_id')
+            ->where('freelancer_follows.user_id', $viewerId)
+            ->where('freelancer_profiles.user_id', '<>', $viewerId)
+            ->pluck('freelancer_profiles.user_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        $stories = collect();
+
+        if ($followedUserIds->isNotEmpty()) {
+            $stories = Story::query()
+                ->with('user')
+                ->active()
+                ->whereIn('user_id', $followedUserIds)
+                ->whereHas('user', fn ($user) => $user->where('account_type', 'freelancer'))
+                ->whereHas('user.freelancerProfile', fn ($profile) => $profile->where('is_published', true))
+                ->orderBy('created_at')
+                ->get()
+                ->groupBy('user_id')
+                ->map(function ($items) {
+                    return [
+                        'user' => $items->first()->user,
+                        'entry' => $items->first(),
+                        'count' => $items->count(),
+                    ];
+                })
+                ->values();
+        }
+
+        $ownStories = Story::query()
+            ->with('user')
+            ->active()
+            ->where('user_id', $viewerId)
+            ->whereHas('user', fn ($user) => $user->where('account_type', 'freelancer'))
+            ->orderBy('created_at')
+            ->get();
+
+        if ($ownStories->isNotEmpty()) {
+            $stories->prepend([
+                'user' => $ownStories->first()->user,
+                'entry' => $ownStories->first(),
+                'count' => $ownStories->count(),
+            ]);
+        }
+
+        return $stories->values();
     }
 
     private function isPublicPortfolio(FreelancerPortfolioItem $item): bool

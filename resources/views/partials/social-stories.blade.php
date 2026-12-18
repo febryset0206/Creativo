@@ -9,21 +9,36 @@
                         ? (str_starts_with($selfAvatarPath, 'http') ? $selfAvatarPath : request()->getSchemeAndHttpHost().'/storage/'.ltrim($selfAvatarPath, '/'))
                         : null;
                     $selfStory = $ownStory['entry'] ?? null;
-                    $selfStoryTarget = $selfStory ? route('stories.show', $selfStory) : route('stories.create');
+                    $canCreateStory = $self->account_type === 'freelancer' && $self->freelancerProfile !== null;
+                    $selfStoryTarget = $selfStory
+                        ? route('stories.show', $selfStory)
+                        : ($canCreateStory ? route('stories.create') : null);
                 @endphp
-                <div class="social-story-item">
-                    <div class="social-story-avatar-wrap">
-                        <a href="{{ $selfStoryTarget }}" class="social-story-ring {{ $selfStory ? '' : 'seen' }}" aria-label="{{ $selfStory ? 'Lihat Story kamu' : 'Buat Story' }}">
-                            @if($selfAvatarUrl)
-                                <img class="social-story-avatar" src="{{ $selfAvatarUrl }}" alt="">
+                @if($selfStory || $canCreateStory)
+                    <div class="social-story-item">
+                        <div class="social-story-avatar-wrap">
+                            @if($selfStoryTarget)
+                                <a href="{{ $selfStoryTarget }}" class="social-story-ring {{ $selfStory ? '' : 'seen' }}" aria-label="{{ $selfStory ? 'Lihat Story kamu' : 'Buat Story' }}">
                             @else
-                                <span class="social-story-avatar social-story-fallback">{{ mb_substr($self->name, 0, 1) }}</span>
+                                <span class="social-story-ring seen" aria-label="Belum ada Story">
                             @endif
-                        </a>
-                        <a href="{{ route('stories.create') }}" class="social-story-plus" aria-label="Tambah Story">+</a>
+                                @if($selfAvatarUrl)
+                                    <img class="social-story-avatar" src="{{ $selfAvatarUrl }}" alt="">
+                                @else
+                                    <span class="social-story-avatar social-story-fallback">{{ mb_substr($self->name, 0, 1) }}</span>
+                                @endif
+                            @if($selfStoryTarget)
+                                </a>
+                            @else
+                                </span>
+                            @endif
+                            @if($canCreateStory)
+                                <a href="{{ route('stories.create') }}" class="social-story-plus" aria-label="Tambah Story">+</a>
+                            @endif
+                        </div>
+                        <span class="social-story-name">Cerita kamu</span>
                     </div>
-                    <span class="social-story-name">Cerita kamu</span>
-                </div>
+                @endif
             @endauth
 
             @foreach($stories as $storyGroup)

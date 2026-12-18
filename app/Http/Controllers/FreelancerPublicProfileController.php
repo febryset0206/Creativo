@@ -16,6 +16,24 @@ class FreelancerPublicProfileController extends Controller
      * Pemilik boleh melihat drafnya sendiri; pengunjung hanya boleh melihat
      * profil yang sudah dipublikasikan.
      */
+    public function hirePlaceholder(Request $request, string $handle): View
+    {
+        $user = User::query()
+            ->where('handle', Str::lower(trim($handle)))
+            ->where('account_type', 'freelancer')
+            ->firstOrFail();
+
+        $profile = $user->freelancerProfile()->firstOrFail();
+        $isOwner = (int) ($request->user()?->id ?? 0) === (int) $user->id;
+
+        abort_unless($profile->is_published || $isOwner, 404);
+
+        return view('pages.hiring-placeholder', [
+            'freelancer' => $user,
+            'profile' => $profile,
+        ]);
+    }
+
     public function show(Request $request, string $handle): View
     {
         $user = User::query()
@@ -131,6 +149,7 @@ class FreelancerPublicProfileController extends Controller
         $portfolioItems = $portfolioQuery->get();
         if (!$isOwner) {
             $portfolioItems = $portfolioItems
+                ->filter(fn ($item) => ($item->visibility ?? 'public') === 'public')
                 ->filter(fn ($item) => in_array($item->processing_status, [null, 'ready'], true))
                 ->values();
         }

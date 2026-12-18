@@ -24,6 +24,8 @@ class CommissionSetting extends Model
         'brief_template',
         'max_slots',
         'chat_policy',
+        'cancellation_policy',
+        'portfolio_license_price_idr',
     ];
 
     protected function casts(): array
@@ -32,6 +34,7 @@ class CommissionSetting extends Model
             'is_open' => 'boolean',
             'auto_sync_work_status' => 'boolean',
             'max_slots' => 'integer',
+            'portfolio_license_price_idr' => 'integer',
         ];
     }
 

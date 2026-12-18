@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CommissionPayment;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -51,11 +52,27 @@ class PageController extends Controller
     public function earnings(): View
     {
         $this->requireFreelancer();
+        $profile = auth()->user()->freelancerProfile()->firstOrFail();
 
-        return view('pages.placeholder', [
-            'title' => 'Pendapatan',
-            'description' => 'Pantau saldo, transaksi, dan riwayat pendapatan.',
-        ]);
+        $base = CommissionPayment::query()
+            ->with('commissionRequest')
+            ->where('freelancer_id', $profile->id);
+
+        $heldBalance = (int) (clone $base)->where('status', 'paid_held')->sum('freelancer_net_idr');
+        $availableBalance = (int) (clone $base)->where('status', 'released')->sum('freelancer_net_idr');
+        $platformFees = (int) (clone $base)->whereIn('status', ['paid_held', 'released'])->sum('platform_fee_idr');
+
+        $transactions = (clone $base)
+            ->whereIn('status', ['pending', 'paid_held', 'released', 'refunded', 'voided'])
+            ->latest('updated_at')
+            ->paginate(15);
+
+        return view('pages.earnings', compact(
+            'heldBalance',
+            'availableBalance',
+            'platformFees',
+            'transactions'
+        ));
     }
 
     public function chat(): View

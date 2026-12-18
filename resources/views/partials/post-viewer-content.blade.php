@@ -8,6 +8,10 @@
         ? (str_starts_with($avatarPath, 'http') ? $avatarPath : request()->getSchemeAndHttpHost().'/storage/'.ltrim($avatarPath, '/'))
         : null;
     $mediaUrl = request()->getSchemeAndHttpHost().'/storage/'.ltrim($post->media_path, '/');
+    $thumbnailPath = $post->thumbnail_path ?: ($post->media_type === 'image' ? $post->media_path : null);
+    $thumbnailUrl = $thumbnailPath
+        ? request()->getSchemeAndHttpHost().'/storage/'.ltrim($thumbnailPath, '/')
+        : null;
     $mediaKind = $post->media_type === 'mixed'
         ? (str_starts_with((string) $post->mime_type, 'video/')
             ? 'video'
@@ -15,13 +19,13 @@
         : $post->media_type;
 @endphp
 
-<div class="post-detail-layout" data-post-detail-layout data-post-id="{{ $post->id }}">
+<div class="post-detail-layout" data-post-detail-layout data-post-id="{{ $post->id }}" data-media-ratio="{{ $post->media_aspect_ratio ?? 1.5 }}" data-media-kind="{{ $mediaKind }}">
     <main class="post-detail-media-card">
         <div class="post-detail-media-stage">
             @if($mediaKind === 'video')
-                <video src="{{ $mediaUrl }}" controls playsinline preload="metadata"></video>
+                <video src="{{ $mediaUrl }}" @if($thumbnailUrl) poster="{{ $thumbnailUrl }}" @endif controls playsinline preload="metadata"></video>
             @elseif($mediaKind === 'audio')
-                <div class="post-detail-audio-card">
+                <div class="post-detail-audio-card" @if($thumbnailUrl) style="background-image:linear-gradient(180deg,rgba(10,11,18,.12),rgba(10,11,18,.72)),url('{{ $thumbnailUrl }}');background-size:cover;background-position:center" @endif>
                     <div class="post-detail-audio-icon" aria-hidden="true">♫</div>
                     <h2 class="post-detail-audio-title">{{ $post->title }}</h2>
                     <audio src="{{ $mediaUrl }}" controls preload="metadata"></audio>
@@ -61,6 +65,7 @@
                     <a class="post-detail-follow" href="{{ route('login') }}" style="display:inline-flex;align-items:center;text-decoration:none">+ Follow</a>
                 @endauth
             @endif
+            @include('partials.post-context-menu', ['post' => $post, 'isOwner' => (bool) ($isOwner ?? false)])
         </div>
 
         <h1 class="post-detail-title">{{ $post->title }}</h1>
@@ -79,9 +84,13 @@
 
         <div class="post-detail-time">Dipublikasikan {{ $post->created_at->diffForHumans() }}</div>
 
-        <div class="post-detail-actions">
-            @include('partials.post-action-bar', ['post' => $post, 'variant' => 'detail'])
-        </div>
+        @if($isPublicPost ?? true)
+            <div class="post-detail-actions">
+                @include('partials.post-action-bar', ['post' => $post, 'variant' => 'detail'])
+            </div>
+        @else
+            <div class="post-detail-private-note">Postingan ini {{ ($post->visibility ?? 'public') === 'private' ? 'bersifat pribadi' : 'tidak dipublikasikan ke feed' }}.</div>
+        @endif
         <div class="post-detail-feedback" id="postDetailFeedback" aria-live="polite"></div>
     </aside>
 </div>
