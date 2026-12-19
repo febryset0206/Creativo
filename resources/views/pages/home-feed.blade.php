@@ -80,6 +80,20 @@
         touch-action:pan-y;
     }
     .creativo-media-player--audio .creativo-player-media { display:none; }
+    .creativo-player-gradient {
+        position:absolute;
+        inset:0;
+        z-index:5;
+        pointer-events:none;
+        opacity:1;
+        transition:opacity .22s ease;
+        background:linear-gradient(180deg,rgba(0,0,0,.22) 0%,rgba(0,0,0,0) 24%,rgba(0,0,0,0) 58%,rgba(0,0,0,.52) 100%);
+    }
+    .creativo-media-player.is-playing.is-controls-hidden .creativo-player-gradient { opacity:0; }
+    @media (max-width:850px), (pointer:coarse) {
+        /* Mobile keeps a subtle lower fade for the caption/context below the media. */
+        .creativo-media-player.is-playing.is-controls-hidden .creativo-player-gradient { opacity:.88; }
+    }
     .creativo-player-controls {
         position:absolute;
         right:0;
@@ -376,7 +390,7 @@
     }
     .social-post-media-audio .social-post-audio-artwork { width:100%; }
     .social-post-audio-artwork { box-sizing:border-box; position:relative; display:flex; align-items:flex-end; width:100%; min-height:0; max-height:none; aspect-ratio:1 / 1; overflow:hidden; padding:20px; isolation:isolate; background:linear-gradient(135deg,#272b48,#11131d); }
-    .social-post-audio-artwork::after { content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(180deg,rgba(0,0,0,.04),rgba(0,0,0,.78)); }
+    .social-post-audio-artwork::after { content:""; position:absolute; right:0; bottom:0; left:0; z-index:1; height:15%; max-height:76px; background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.78)); pointer-events:none; }
     .social-post-audio-artwork img { position:absolute; inset:0; z-index:0; width:100%; height:100%; max-height:none; aspect-ratio:auto; object-fit:contain; background:#09090d; }
     .social-post-audio-fallback { position:absolute; inset:0; z-index:0; display:grid; place-items:center; color:rgba(255,255,255,.2); font-size:74px; font-weight:800; }
     .social-post-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 15px 4px; }
@@ -768,7 +782,10 @@
 
         const rewindIndicator = makeSeekIndicator('left');
         const forwardIndicator = makeSeekIndicator('right');
-        wrapper.append(center, rewindIndicator, forwardIndicator, controls);
+        const gradientLayer = document.createElement('div');
+        gradientLayer.className = 'creativo-player-gradient';
+        gradientLayer.setAttribute('aria-hidden', 'true');
+        wrapper.append(gradientLayer, center, rewindIndicator, forwardIndicator, controls);
 
         let hasStarted = false;
         let seeking = false;
@@ -867,6 +884,7 @@
 
         const togglePlayback = () => {
             if (media.paused || media.ended) {
+                playbackCoordinator.beforeManualPlay(media);
                 hasStarted = true;
                 const result = media.play();
                 if (result && typeof result.catch === 'function') {
@@ -877,6 +895,7 @@
                     });
                 }
             } else {
+                playbackCoordinator.beforeManualPause(media);
                 media.pause();
             }
         };
@@ -1088,17 +1107,133 @@
             }
         });
 
-        const runSingleTap = (wasHidden) => {
-            if (!media.paused && wasHidden) {
-                showControls();
-                return;
+        const clamp01 = (value) => Math.min(1, Math.max(0, value));
+
+        // Return the real painted media rectangle, excluding object-fit:contain letterboxes.
+        // This is deliberately based on intrinsic media dimensions, not the phone/modal size.
+        const getVisibleMediaRect = () => {
+            const wrapperRect = wrapper.getBoundingClientRect();
+            if (!isVideo) {
+                return {
+                    left: wrapperRect.left,
+                    top: wrapperRect.top,
+                    width: wrapperRect.width,
+                    height: wrapperRect.height,
+                    right: wrapperRect.right,
+                    bottom: wrapperRect.bottom,
+                    ratio: wrapperRect.height > 0 ? wrapperRect.width / wrapperRect.height : 1
+                };
             }
-            togglePlayback();
+
+            const mediaRect = media.getBoundingClientRect();
+            const sourceWidth = Number(media.videoWidth || media.naturalWidth || 0);
+            const sourceHeight = Number(media.videoHeight || media.naturalHeight || 0);
+            if (!sourceWidth || !sourceHeight || !mediaRect.width || !mediaRect.height) {
+                return {
+                    left: mediaRect.left,
+                    top: mediaRect.top,
+                    width: mediaRect.width,
+                    height: mediaRect.height,
+                    right: mediaRect.right,
+                    bottom: mediaRect.bottom,
+                    ratio: mediaRect.height > 0 ? mediaRect.width / mediaRect.height : 1
+                };
+            }
+
+            const style = window.getComputedStyle(media);
+            const fit = style.objectFit || 'contain';
+            if (fit !== 'contain' && fit !== 'scale-down') {
+                return {
+                    left: mediaRect.left,
+                    top: mediaRect.top,
+                    width: mediaRect.width,
+                    height: mediaRect.height,
+                    right: mediaRect.right,
+                    bottom: mediaRect.bottom,
+                    ratio: sourceWidth / sourceHeight
+                };
+            }
+
+            const scale = Math.min(mediaRect.width / sourceWidth, mediaRect.height / sourceHeight);
+            const paintedWidth = sourceWidth * scale;
+            const paintedHeight = sourceHeight * scale;
+            const position = (style.objectPosition || '50% 50%').trim().split(/\s+/);
+            const positionFraction = (token, axis) => {
+                if (!token) return .5;
+                if (token === 'left' || token === 'top') return 0;
+                if (token === 'right' || token === 'bottom') return 1;
+                if (token === 'center') return .5;
+                if (token.endsWith('%')) return clamp01(parseFloat(token) / 100);
+                const numeric = parseFloat(token);
+                return Number.isFinite(numeric) ? .5 : .5;
+            };
+            const offsetX = (mediaRect.width - paintedWidth) * positionFraction(position[0], 'x');
+            const offsetY = (mediaRect.height - paintedHeight) * positionFraction(position[1] || position[0], 'y');
+            const left = mediaRect.left + offsetX;
+            const top = mediaRect.top + offsetY;
+
+            return {
+                left, top,
+                width: paintedWidth,
+                height: paintedHeight,
+                right: left + paintedWidth,
+                bottom: top + paintedHeight,
+                ratio: sourceWidth / sourceHeight
+            };
+        };
+
+        // Aspect-aware map:
+        // portrait: 25/50/25 columns and shrinking 25%→8% top/bottom strips;
+        // square: 25/50/25 columns with <10% top/bottom strips;
+        // landscape: 33/33/33 columns, with the centre intentionally inert.
+        const getTapZone = (clientX, clientY) => {
+            const rect = getVisibleMediaRect();
+            if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right
+                || clientY < rect.top || clientY > rect.bottom) return null;
+
+            const x = clamp01((clientX - rect.left) / rect.width);
+            const y = clamp01((clientY - rect.top) / rect.height);
+            const ratio = rect.ratio || 1;
+            const landscape = ratio >= 1.2;
+
+            wrapper.dataset.gestureAspect = ratio < .78 ? 'portrait' : (landscape ? 'landscape' : 'square');
+            if (landscape) {
+                if (x < 1 / 3) return 'left';
+                if (x > 2 / 3) return 'right';
+                return 'neutral';
+            }
+
+            const verticalEdge = ratio <= .7
+                ? .25
+                : Math.max(.07, .25 - ((Math.min(1, ratio) - .7) / .3) * .17);
+
+            if (y < verticalEdge || y > 1 - verticalEdge) return 'edge';
+            if (x < .25) return 'left';
+            if (x > .75) return 'right';
+            return 'center';
+        };
+
+        const runSingleTap = (tap) => {
+            if (!tap) return;
             showControls();
+
+            // Only the central play zone toggles playback. Side zones wait for a double-tap;
+            // letterbox areas and the landscape centre never steal play/pause taps.
+            if (tap.zone !== 'center') return;
+            togglePlayback();
+        };
+
+        const clearPendingTap = () => {
+            if (pendingTapTimer !== null) window.clearTimeout(pendingTapTimer);
+            pendingTapTimer = null;
+            lastTap = null;
         };
 
         wrapper.addEventListener('pointerdown', (event) => {
-            if (event.target.closest('.creativo-player-controls')) {
+            if (event.target.closest(
+                '.creativo-player-controls, .creativo-player-seek, .creativo-player-volume, ' +
+                '.post-viewer-caption, .post-viewer-actions-rail, [data-post-modal-close]'
+            )) {
                 showControls();
                 return;
             }
@@ -1115,44 +1250,49 @@
 
         wrapper.addEventListener('pointerup', (event) => {
             if (!pointerStart || event.pointerId !== pointerStart.pointerId) return;
-            if (event.target.closest('.creativo-player-controls')) {
+            if (event.target.closest(
+                '.creativo-player-controls, .creativo-player-seek, .creativo-player-volume, ' +
+                '.post-viewer-caption, .post-viewer-actions-rail, [data-post-modal-close]'
+            )) {
                 pointerStart = null;
                 return;
             }
 
             const start = pointerStart;
             pointerStart = null;
-
             const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
             if (moved > 18) return;
+
+            const zone = getTapZone(event.clientX, event.clientY);
+            if (!zone) return; // Letterbox/empty space is not part of the media hit map.
 
             event.preventDefault();
             event.stopPropagation();
 
-            const bounds = wrapper.getBoundingClientRect();
-            const zone = event.clientX < bounds.left + bounds.width / 2 ? 'left' : 'right';
             const now = Date.now();
+            const tap = { time: now, zone, wasHidden: start.wasHidden };
 
             if (lastTap && now - lastTap.time <= DOUBLE_TAP_MS && lastTap.zone === zone) {
-                if (pendingTapTimer !== null) window.clearTimeout(pendingTapTimer);
-                pendingTapTimer = null;
-                lastTap = null;
-                jump(zone === 'left' ? -10 : 10);
+                clearPendingTap();
+                if (zone === 'left') jump(-10);
+                else if (zone === 'right') jump(10);
+                else if (zone === 'center') runSingleTap(tap);
+                else showControls();
                 return;
             }
 
-            if (pendingTapTimer !== null) {
-                window.clearTimeout(pendingTapTimer);
-                pendingTapTimer = null;
-                if (lastTap) runSingleTap(lastTap.wasHidden);
+            if (lastTap) {
+                const previous = lastTap;
+                clearPendingTap();
+                runSingleTap(previous);
             }
 
-            lastTap = { time: now, zone, wasHidden: start.wasHidden };
+            lastTap = tap;
             pendingTapTimer = window.setTimeout(() => {
                 pendingTapTimer = null;
-                const tap = lastTap;
+                const pending = lastTap;
                 lastTap = null;
-                if (tap) runSingleTap(tap.wasHidden);
+                if (pending) runSingleTap(pending);
             }, DOUBLE_TAP_MS + 20);
         });
 
@@ -1204,13 +1344,230 @@
             updatePlaybackState();
         });
         media.addEventListener('pause', updatePlaybackState);
-        media.addEventListener('ended', updatePlaybackState);
+        media.addEventListener('ended', () => {
+            media.dataset.creativoAutoFinished = '1';
+            updatePlaybackState();
+            playbackCoordinator.schedule();
+        });
         media.addEventListener('volumechange', updateMuteState);
 
         updateTime();
         updatePlaybackState();
         updateMuteState();
+        playbackCoordinator.register(media, wrapper);
     };
+
+
+    const playbackCoordinator = window.creativoMediaPlaybackCoordinator || (() => {
+        const entries = new Map();
+        let activeMedia = null;
+        let refreshFrame = 0;
+        let playToken = 0;
+
+        const modalElement = () => document.getElementById('postViewerModal');
+        const modalIsOpen = () => {
+            const modal = modalElement();
+            return Boolean(modal?.classList.contains('open'));
+        };
+        const editIsOpen = () => Boolean(document.getElementById('creativoPortfolioEditModal'));
+
+        const visibleRatio = (element) => {
+            const rect = element.getBoundingClientRect();
+            if (!rect.width || !rect.height) return 0;
+            const left = Math.max(0, rect.left);
+            const top = Math.max(0, rect.top);
+            const right = Math.min(window.innerWidth, rect.right);
+            const bottom = Math.min(window.innerHeight, rect.bottom);
+            const width = Math.max(0, right - left);
+            const height = Math.max(0, bottom - top);
+            return Math.min(1, (width * height) / (rect.width * rect.height));
+        };
+
+        const pauseEntry = (entry) => {
+            if (!entry?.media) return;
+            if (!entry.media.paused) entry.media.pause();
+        };
+
+        const pauseOthers = (media) => {
+            entries.forEach((entry) => {
+                if (entry.media !== media) pauseEntry(entry);
+            });
+        };
+
+        const chooseEntry = () => {
+            if (document.visibilityState !== 'visible' || editIsOpen()) return null;
+
+            const all = Array.from(entries.values()).filter((entry) => {
+                if (!entry.wrapper.isConnected || !entry.media.isConnected) {
+                    intersectionObserver?.unobserve(entry.wrapper);
+                    entries.delete(entry.media);
+                    return false;
+                }
+                entry.ratio = visibleRatio(entry.wrapper);
+                if (entry.ratio < 0.12) {
+                    delete entry.media.dataset.creativoManualPaused;
+                    delete entry.media.dataset.creativoAutoFinished;
+                }
+                return true;
+            });
+
+            if (modalIsOpen()) {
+                if (modalElement()?.querySelector(
+                    '.post-detail-layout.is-post-transitioning, .post-detail-layout.is-post-dragging, .post-detail-layout.is-post-settling'
+                )) return null;
+                const activeCard = modalElement()?.querySelector('.post-detail-media-card.is-active');
+                const candidates = all.filter((entry) => {
+                    if (!entry.media.closest('#postViewerModal')) return false;
+                    if (activeCard && !activeCard.contains(entry.media)) return false;
+                    return entry.ratio > 0.08;
+                });
+                candidates.sort((a, b) => b.ratio - a.ratio);
+                return candidates[0] || null;
+            }
+
+            const candidates = all.filter((entry) => {
+                if (entry.media.closest('#postViewerModal')) return false;
+                if (!entry.media.closest('.social-post')) return false;
+                return entry.ratio >= 0.52;
+            });
+
+            candidates.sort((a, b) => {
+                if (Math.abs(b.ratio - a.ratio) > 0.04) return b.ratio - a.ratio;
+                const aRect = a.wrapper.getBoundingClientRect();
+                const bRect = b.wrapper.getBoundingClientRect();
+                const center = window.innerHeight * 0.48;
+                return Math.abs((aRect.top + aRect.bottom) / 2 - center)
+                    - Math.abs((bRect.top + bRect.bottom) / 2 - center);
+            });
+            return candidates[0] || null;
+        };
+
+        const attemptPlay = async (entry) => {
+            if (!entry || entry.media.dataset.creativoManualPaused === '1'
+                || entry.media.dataset.creativoAutoFinished === '1') {
+                activeMedia = null;
+                return;
+            }
+
+            const media = entry.media;
+            const token = ++playToken;
+            activeMedia = media;
+            pauseOthers(media);
+
+            try {
+                await media.play();
+            } catch (firstError) {
+                if (token !== playToken || activeMedia !== media) return;
+
+                // Browsers commonly block audible autoplay. Retry silently for both video and audio;
+                // the existing speaker/volume controls let the viewer enable sound explicitly.
+                if (!media.muted) {
+                    media.muted = true;
+                    try {
+                        await media.play();
+                    } catch (secondError) {
+                        if (token === playToken && activeMedia === media) activeMedia = null;
+                    }
+                } else if (token === playToken && activeMedia === media) {
+                    activeMedia = null;
+                }
+            }
+
+            if (token !== playToken || activeMedia !== media) {
+                media.pause();
+            }
+        };
+
+        const refresh = () => {
+            if (refreshFrame) return;
+            refreshFrame = window.requestAnimationFrame(() => {
+                refreshFrame = 0;
+                const selected = chooseEntry();
+
+                if (!selected || selected.media.dataset.creativoManualPaused === '1'
+                    || selected.media.dataset.creativoAutoFinished === '1') {
+                    ++playToken;
+                    activeMedia = null;
+                    entries.forEach(pauseEntry);
+                    return;
+                }
+
+                if (activeMedia === selected.media && !selected.media.paused) {
+                    pauseOthers(selected.media);
+                    return;
+                }
+
+                attemptPlay(selected);
+            });
+        };
+
+        const schedule = () => refresh();
+
+        let intersectionObserver = null;
+        if ('IntersectionObserver' in window) {
+            intersectionObserver = new IntersectionObserver((observations) => {
+                observations.forEach((observation) => {
+                    const entry = Array.from(entries.values()).find(item => item.wrapper === observation.target);
+                    if (!entry) return;
+                    entry.ratio = observation.intersectionRatio;
+                    if (entry.ratio < 0.12) {
+                        delete entry.media.dataset.creativoManualPaused;
+                        delete entry.media.dataset.creativoAutoFinished;
+                    }
+                });
+                schedule();
+            }, { threshold: [0, 0.12, 0.28, 0.45, 0.52, 0.68, 0.85, 1] });
+        }
+
+        const api = {
+            register(media, wrapper) {
+                if (!media || !wrapper || entries.has(media)) return;
+                entries.set(media, { media, wrapper, ratio: visibleRatio(wrapper) });
+                intersectionObserver?.observe(wrapper);
+                schedule();
+            },
+            beforeManualPlay(media) {
+                delete media.dataset.creativoManualPaused;
+                delete media.dataset.creativoAutoFinished;
+                ++playToken;
+                activeMedia = media;
+                pauseOthers(media);
+            },
+            beforeManualPause(media) {
+                media.dataset.creativoManualPaused = '1';
+                if (activeMedia === media) activeMedia = null;
+            },
+            schedule,
+            pauseAll() {
+                ++playToken;
+                activeMedia = null;
+                entries.forEach(pauseEntry);
+            }
+        };
+
+        window.addEventListener('scroll', schedule, { passive: true, capture: true });
+        window.addEventListener('resize', schedule, { passive: true });
+        document.addEventListener('visibilitychange', schedule);
+
+        const observeModal = () => {
+            const modal = modalElement();
+            if (modal && !modal.dataset.playbackObserverReady) {
+                modal.dataset.playbackObserverReady = '1';
+                new MutationObserver(schedule).observe(modal, {
+                    attributes: true,
+                    attributeFilter: ['class']
+                });
+            }
+        };
+        observeModal();
+        new MutationObserver(() => {
+            observeModal();
+            schedule();
+        }).observe(document.body, { childList: true, subtree: true });
+
+        return api;
+    })();
+    window.creativoMediaPlaybackCoordinator = playbackCoordinator;
 
     const belongsToPostSurface = (media) => Boolean(
         media.closest('.social-post-media, .social-post-audio, #postViewerModalContent')

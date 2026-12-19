@@ -223,6 +223,26 @@
         width: 35% !important;
         animation: fd-progress-indeterminate 1.5s ease-in-out infinite;
     }
+
+    /* Freelancer dashboard tabs: all six panels remain mounted on one page. */
+    .fd-persistent-tabs{margin:0;gap:9px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:4px 2px 11px}
+    .fd-persistent-tabs .fd-tab{appearance:none;-webkit-appearance:none;flex:0 0 auto;font:inherit;font-size:11px;cursor:pointer}
+    .fd-persistent-tabs .fd-tab:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+    .fd-tab-viewport{position:relative;width:100%;min-width:0;overflow:hidden;overflow:clip;overscroll-behavior-x:contain;overflow-anchor:none;margin-top:22px;padding:8px 0 0;box-sizing:border-box}
+    .fd-tab-track{display:flex;align-items:stretch;gap:0;width:100%;min-width:0;transform:translate3d(0,0,0);transition:transform .42s cubic-bezier(.22,.68,0,1);will-change:transform;overflow-anchor:none}
+    .fd-tab-panel{flex:0 0 100%;width:100%;min-width:0;max-width:100%;padding:0 8px;box-sizing:border-box;overflow:visible;overflow-anchor:none}
+    .fd-tab-panel[aria-hidden="true"]{pointer-events:none;user-select:none}
+    .fd-tab-panel>.fd-panel:first-child,.fd-tab-panel>.fd-tab-content:first-child{margin-top:0}
+    .fd-tab-panel>.fd-tab-content{gap:16px!important;padding-top:12px}
+    .fd-tab-panel .fd-panel{min-width:0}
+    @media(max-width:700px){
+        .fd-persistent-tabs{top:57px;gap:7px;padding:3px 1px 10px}
+        .fd-persistent-tabs .fd-tab{min-height:39px;padding-inline:12px;font-size:10px}
+        .fd-tab-viewport{margin-top:18px;padding-top:6px}
+        .fd-tab-track{gap:0}
+        .fd-tab-panel{flex-basis:100%;max-width:100%;padding-inline:6px}
+    }
+    @media(prefers-reduced-motion:reduce){.fd-tab-track{transition:none!important}}
 </style>
 @endpush
 
@@ -369,7 +389,7 @@
             @foreach($checklist as $item)
                 <a
                     href="{{ route('freelancer.dashboard', ['tab' => $item['tab']]) }}"
-                    class="fd-check-item {{ $item['done'] ? 'done' : '' }}" data-creativo-tab-link data-creativo-tab-active="{{ $activeTab === $item['tab'] ? 'true' : 'false' }}"
+                    class="fd-check-item {{ $item['done'] ? 'done' : '' }}" data-fd-tab-shortcut="{{ $item['tab'] }}"
                 >
                     @if($item['done'])
                         <span style="color:#23a55a;font-size:15px">✓</span>
@@ -394,23 +414,28 @@
         ];
     @endphp
 
-    <nav class="fd-tabs creativo-sticky-tabs" data-creativo-tab-nav role="tablist" aria-label="Pengaturan Freelancer">
+    <nav class="fd-tabs creativo-sticky-tabs fd-persistent-tabs" data-fd-tab-nav role="tablist" aria-label="Pengaturan Freelancer">
         @foreach($tabs as $tabId => $tabLabel)
-            <a
-                href="{{ route('freelancer.dashboard', ['tab' => $tabId]) }}"
+            <button
+                type="button"
                 class="fd-tab {{ $activeTab === $tabId ? 'active' : '' }}"
+                data-fd-tab="{{ $tabId }}"
                 role="tab"
+                aria-controls="fd-panel-{{ $tabId }}"
                 aria-selected="{{ $activeTab === $tabId ? 'true' : 'false' }}"
+                tabindex="{{ $activeTab === $tabId ? '0' : '-1' }}"
             >
                 {{ $tabLabel }}
-            </a>
+            </button>
         @endforeach
     </nav>
+    <div class="fd-tab-viewport" data-fd-tab-viewport>
+        <div class="fd-tab-track" data-fd-tab-track>
 
     {{-- =========================================
          TAB 1: PROFIL DASAR
     ========================================== --}}
-    @if($activeTab === 'profile')
+    <section class="fd-tab-panel" id="fd-panel-profile" data-fd-tab-panel="profile" role="tabpanel" aria-hidden="{{ $activeTab === 'profile' ? 'false' : 'true' }}" @if($activeTab !== 'profile') inert @endif>
         <section class="fd-panel fd-tab-content">
             <div style="margin-bottom:18px">
                 <h2>Profil Dasar</h2>
@@ -493,12 +518,12 @@
                 </div>
             </form>
         </section>
-    @endif
+    </section>
 
     {{-- =========================================
          TAB 2: KATEGORI & TAG
     ========================================== --}}
-    @if($activeTab === 'categories')
+    <section class="fd-tab-panel" id="fd-panel-categories" data-fd-tab-panel="categories" role="tabpanel" aria-hidden="{{ $activeTab === 'categories' ? 'false' : 'true' }}" @if($activeTab !== 'categories') inert @endif>
         <section class="fd-panel fd-tab-content">
             <div>
                 <h2>Pasangan Kategori Main – Sub Aktif</h2>
@@ -588,12 +613,12 @@
                 </div>
             </form>
         </section>
-    @endif
+    </section>
 
     {{-- =========================================
          TAB 3: PORTOFOLIO
     ========================================== --}}
-    @if($activeTab === 'portfolio')
+    <section class="fd-tab-panel" id="fd-panel-portfolio" data-fd-tab-panel="portfolio" role="tabpanel" aria-hidden="{{ $activeTab === 'portfolio' ? 'false' : 'true' }}" @if($activeTab !== 'portfolio') inert @endif>
         <div class="fd-tab-content" style="display:grid;gap:17px">
             <section class="fd-panel">
                 <h2>Tambah Karya Portofolio</h2>
@@ -873,9 +898,9 @@
                             </div>
                         </div>
                         <div class="fd-field" id="fdPortfolioEditThumbnailField" hidden>
-                            <label for="fdPortfolioEditThumbnail">Upload thumbnail musik sendiri (opsional)</label>
+                            <label for="fdPortfolioEditThumbnail" id="fdPortfolioEditThumbnailLabel">Upload thumbnail (opsional)</label>
                             <input class="fd-input" id="fdPortfolioEditThumbnail" name="thumbnail" type="file" accept=".jpg,.jpeg,.png,.webp">
-                            <p class="fd-help">Tidak ada menu crop untuk musik. Cover akan ditampilkan dalam rasio 1:1.</p>
+                            <p class="fd-help" id="fdPortfolioEditThumbnailHelp">Thumbnail akan dipotong mengikuti rasio media utama.</p>
                             <div class="fd-music-cover-maker" id="fdEditMusicCoverMaker" hidden>
                                 <p class="fd-music-cover-maker-title">Atau buat cover musik sederhana</p>
                                 <div class="fd-field" style="margin:0">
@@ -936,12 +961,12 @@
                 </div>
             </div>
         </div>
-    @endif
+    </section>
 
     {{-- =========================================
          TAB 4: PRICING
     ========================================== --}}
-    @if($activeTab === 'pricing')
+    <section class="fd-tab-panel" id="fd-panel-pricing" data-fd-tab-panel="pricing" role="tabpanel" aria-hidden="{{ $activeTab === 'pricing' ? 'false' : 'true' }}" @if($activeTab !== 'pricing') inert @endif>
         <div class="fd-tab-content" style="display:grid;gap:17px">
             <section class="fd-panel">
                 <h2>Tambah Paket Pricing</h2>
@@ -1049,12 +1074,12 @@
                 @endif
             </section>
         </div>
-    @endif
+    </section>
 
     {{-- =========================================
          TAB 5: KOMISI & STATUS
     ========================================== --}}
-    @if($activeTab === 'commission')
+    <section class="fd-tab-panel" id="fd-panel-commission" data-fd-tab-panel="commission" role="tabpanel" aria-hidden="{{ $activeTab === 'commission' ? 'false' : 'true' }}" @if($activeTab !== 'commission') inert @endif>
         <section class="fd-panel fd-tab-content">
             <h2>Pengaturan Komisi & Status Kerja</h2>
             <p class="fd-muted">Atur ketersediaan komisi, kapasitas antrian, aturan layanan, dan kebijakan chat.</p>
@@ -1152,12 +1177,12 @@
                 </div>
             </form>
         </section>
-    @endif
+    </section>
 
     {{-- =========================================
          TAB 6: PRIVASI & TAMPILAN
     ========================================== --}}
-    @if($activeTab === 'visibility')
+    <section class="fd-tab-panel" id="fd-panel-visibility" data-fd-tab-panel="visibility" role="tabpanel" aria-hidden="{{ $activeTab === 'visibility' ? 'false' : 'true' }}" @if($activeTab !== 'visibility') inert @endif>
         <section class="fd-panel fd-tab-content">
             <h2>Privasi & Tampilan Profil</h2>
             <p class="fd-muted">Atur informasi apa saja yang tampil ke pengunjung. Klien tetap selalu bisa melihat komisinya sendiri.</p>
@@ -1204,7 +1229,10 @@
                 </div>
             </form>
         </section>
-    @endif
+    </section>
+        </div>
+    </div>
+
 
 </div>
 @endsection
@@ -1220,7 +1248,7 @@
     // -----------------------------------------
     const draftUserId = @json(auth()->id());
     const draftKey = `creativo_draft_${draftUserId}`;
-    const activeTab = @json($activeTab);
+    let activeTab = @json($activeTab);
     const draftStatus = document.getElementById('fdDraftStatus');
     const draftFields = {
         name: document.getElementById('fdName'),
@@ -1803,7 +1831,7 @@
         const hint = state.targetInput === portfolioThumbnailInput
             ? document.getElementById('fdPortfolioMediaHelp')
             : (state.targetInput === editThumbnailInput ? document.getElementById('fdPortfolioEditThumbnailHelp') : null);
-        if (hint) hint.textContent = 'Thumbnail video sudah dipilih dan siap diunggah.';
+        if (hint) hint.textContent = 'Thumbnail sudah di-crop dan siap disimpan.';
         refreshMusicThumbnailPreview(state.targetInput);
     }
 
@@ -1948,6 +1976,8 @@
     function refreshMusicThumbnailPreview(input) {
         if (input === portfolioThumbnailInput) {
             setMusicCoverPreview(portfolioThumbnailInput, document.getElementById('fdMusicCoverPreview'), document.getElementById('fdMusicCoverPreviewImage'));
+        } else if (input === editThumbnailInput) {
+            setMusicCoverPreview(editThumbnailInput, document.getElementById('fdEditMusicCoverPreview'), document.getElementById('fdEditMusicCoverPreviewImage'));
         }
     }
 
@@ -2192,6 +2222,10 @@
     const editAspectInput = document.getElementById('fdPortfolioEditAspectRatio');
     const editThumbnailField = document.getElementById('fdPortfolioEditThumbnailField');
     const editMusicCoverMaker = document.getElementById('fdEditMusicCoverMaker');
+    const editThumbnailLabel = document.getElementById('fdPortfolioEditThumbnailLabel');
+    const editThumbnailHelp = document.getElementById('fdPortfolioEditThumbnailHelp');
+    let editCurrentMediaKind = '';
+    let editCurrentMediaRatio = 1;
 
     function editMainSlug() {
         return document.getElementById('fdPortfolioEditPair')?.selectedOptions[0]?.dataset.mainSlug || '';
@@ -2199,10 +2233,20 @@
 
     function syncEditThumbnailFields() {
         const slug = editMainSlug();
-        const isAudio = ['audio', 'musik'].includes(slug);
-        if (editThumbnailField) editThumbnailField.hidden = !isAudio;
+        const isAudio = ['audio', 'musik'].includes(slug) || editCurrentMediaKind === 'audio';
+        const isVideo = editCurrentMediaKind === 'video';
+        const canEditThumbnail = isAudio || isVideo;
+
+        if (editThumbnailField) editThumbnailField.hidden = !canEditThumbnail;
         if (editMusicCoverMaker) editMusicCoverMaker.hidden = !isAudio;
+        if (editThumbnailLabel) editThumbnailLabel.textContent = isAudio
+            ? 'Upload thumbnail musik (opsional)'
+            : 'Upload thumbnail video (opsional)';
+        if (editThumbnailHelp) editThumbnailHelp.textContent = isAudio
+            ? 'Thumbnail musik akan di-crop dengan rasio persegi 1:1.'
+            : 'Thumbnail video akan di-crop mengikuti rasio video aslinya.';
         if (isAudio && editAspectInput) editAspectInput.value = '1';
+        else if (isVideo && editAspectInput) editAspectInput.value = String(editCurrentMediaRatio || 1);
     }
 
     editThumbnailInput?.addEventListener('change', () => {
@@ -2213,10 +2257,31 @@
             alert('Thumbnail harus berupa gambar.');
             return;
         }
-        if (['audio', 'musik'].includes(editMainSlug()) && editAspectInput) {
-            editAspectInput.value = '1';
-            setMusicCoverPreview(editThumbnailInput, document.getElementById('fdEditMusicCoverPreview'), document.getElementById('fdEditMusicCoverPreviewImage'));
-        }
+
+        const isAudio = ['audio', 'musik'].includes(editMainSlug()) || editCurrentMediaKind === 'audio';
+        const ratio = isAudio ? 1 : Math.min(10, Math.max(.1, Number(editCurrentMediaRatio || editAspectInput?.value) || 1.5));
+        const url = URL.createObjectURL(file);
+        const image = new Image();
+
+        image.onload = () => {
+            if (isAudio && editAspectInput) editAspectInput.value = '1';
+            openCropEditor(
+                image,
+                editThumbnailInput,
+                ratio,
+                editAspectInput,
+                isAudio ? 'portfolio-music-thumbnail.webp' : 'portfolio-video-thumbnail.webp',
+                { sourceUrl: url }
+            );
+        };
+
+        image.onerror = () => {
+            URL.revokeObjectURL(url);
+            editThumbnailInput.value = '';
+            alert('Gambar thumbnail tidak dapat dibuka.');
+        };
+
+        image.src = url;
     });
 
     document.getElementById('fdCreateEditMusicCover')?.addEventListener('click', () => {
@@ -2693,6 +2758,8 @@
         syncEditThumbnailFields();
         if (['audio', 'musik'].includes(mainSlug)) {
             document.getElementById('fdPortfolioEditAspectRatio').value = '1';
+        } else if (editCurrentMediaKind === 'video') {
+            document.getElementById('fdPortfolioEditAspectRatio').value = String(editCurrentMediaRatio || 1.5);
         }
     });
 
@@ -2730,6 +2797,8 @@
             document.getElementById('fdPortfolioEditSubCategory').value = subId || '';
             const editPairSelect = document.getElementById('fdPortfolioEditPair');
             const currentMediaKind = card.dataset.mediaType || '';
+            editCurrentMediaKind = currentMediaKind === 'mixed' ? 'video' : currentMediaKind;
+            editCurrentMediaRatio = Math.min(10, Math.max(.1, Number(card.dataset.aspectRatio) || 1.5));
             const supportedKinds = {
                 foto: ['image'],
                 gambar: ['image'],
@@ -2883,6 +2952,168 @@
     } else {
         requestAnimationFrame(() => requestAnimationFrame(openPortfolioEditor));
     }
+})();
+</script>
+@endpush
+
+
+@push('scripts')
+<script>
+(() => {
+    const nav = document.querySelector('[data-fd-tab-nav]');
+    const viewport = document.querySelector('[data-fd-tab-viewport]');
+    const track = document.querySelector('[data-fd-tab-track]');
+    if (!nav || !viewport || !track || nav.dataset.ready === '1') return;
+    nav.dataset.ready = '1';
+
+    const tabs = Array.from(nav.querySelectorAll('[data-fd-tab]'));
+    const panels = Array.from(track.querySelectorAll('[data-fd-tab-panel]'));
+    const panelMap = new Map(panels.map(panel => [panel.dataset.fdTabPanel, panel]));
+    const validTabs = tabs.filter(tab => panelMap.has(tab.dataset.fdTab));
+    if (!validTabs.length) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let activeName = new URLSearchParams(location.search).get('tab')
+        || validTabs.find(tab => tab.classList.contains('active'))?.dataset.fdTab
+        || validTabs[0].dataset.fdTab;
+    if (!panelMap.has(activeName)) activeName = validTabs[0].dataset.fdTab;
+    let activeIndex = validTabs.findIndex(tab => tab.dataset.fdTab === activeName);
+    let pointerStart = null;
+    let horizontalDrag = false;
+    let suppressClick = false;
+
+    const updateUrl = (name, replace = false) => {
+        const url = new URL(location.href);
+        url.searchParams.set('tab', name);
+        const state = { ...(history.state || {}), fdPersistentDashboard: true, fdTab: name };
+        history[replace ? 'replaceState' : 'pushState'](state, '', url);
+    };
+
+    const positionTrack = (animate = true, dragOffset = 0) => {
+        if (!animate || reducedMotion) track.style.transition = 'none';
+        else track.style.removeProperty('transition');
+        const x = (-activeIndex * viewport.clientWidth) + dragOffset;
+        track.style.transform = `translate3d(${x}px,0,0)`;
+        if (!animate || reducedMotion) requestAnimationFrame(() => track.style.removeProperty('transition'));
+    };
+
+    const syncPanels = () => {
+        validTabs.forEach(tab => {
+            const selected = tab.dataset.fdTab === activeName;
+            tab.classList.toggle('active', selected);
+            tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+            tab.tabIndex = selected ? 0 : -1;
+            const panel = panelMap.get(tab.dataset.fdTab);
+            if (panel) {
+                panel.setAttribute('aria-hidden', selected ? 'false' : 'true');
+                panel.inert = !selected;
+            }
+        });
+        window.creativoFreelancerDashboardActiveTab = activeName;
+        positionTrack(true);
+    };
+
+    const activate = (name, options = {}) => {
+        if (!panelMap.has(name)) return;
+        if (name === activeName) {
+            if (options.scrollTopOnRepeat !== false) window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+            return;
+        }
+        activeName = name;
+        activeIndex = validTabs.findIndex(tab => tab.dataset.fdTab === name);
+        syncPanels();
+        if (options.updateHistory !== false) updateUrl(name, Boolean(options.replace));
+    };
+
+    nav.addEventListener('click', event => {
+        const tab = event.target.closest('[data-fd-tab]');
+        if (!tab) return;
+        event.preventDefault();
+        activate(tab.dataset.fdTab);
+    });
+
+    document.addEventListener('click', event => {
+        const shortcut = event.target.closest('[data-fd-tab-shortcut]');
+        if (!shortcut) return;
+        const name = shortcut.dataset.fdTabShortcut;
+        if (!panelMap.has(name)) return;
+        event.preventDefault();
+        activate(name);
+    });
+
+    nav.addEventListener('keydown', event => {
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+        event.preventDefault();
+        let next = activeIndex;
+        if (event.key === 'ArrowLeft') next = Math.max(0, activeIndex - 1);
+        if (event.key === 'ArrowRight') next = Math.min(validTabs.length - 1, activeIndex + 1);
+        if (event.key === 'Home') next = 0;
+        if (event.key === 'End') next = validTabs.length - 1;
+        const tab = validTabs[next];
+        activate(tab.dataset.fdTab);
+        tab.focus();
+    });
+
+    viewport.addEventListener('pointerdown', event => {
+        if (!['touch','pen'].includes(event.pointerType) || event.isPrimary === false) return;
+        pointerStart = { x:event.clientX, y:event.clientY, id:event.pointerId };
+        horizontalDrag = false;
+    }, { passive:true });
+
+    viewport.addEventListener('pointermove', event => {
+        if (!pointerStart || event.pointerId !== pointerStart.id) return;
+        const dx = event.clientX - pointerStart.x;
+        const dy = event.clientY - pointerStart.y;
+        if (!horizontalDrag) {
+            if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+            horizontalDrag = true;
+            track.style.transition = 'none';
+            try { viewport.setPointerCapture(event.pointerId); } catch (_) {}
+        }
+        if (event.cancelable) event.preventDefault();
+        const edge = (activeIndex === 0 && dx > 0) || (activeIndex === validTabs.length - 1 && dx < 0);
+        positionTrack(false, dx * (edge ? .25 : 1));
+    }, { passive:false });
+
+    const finishSwipe = event => {
+        if (!pointerStart || (event && event.pointerId !== pointerStart.id)) return;
+        if (horizontalDrag) {
+            const dx = (event?.clientX ?? pointerStart.x) - pointerStart.x;
+            const threshold = Math.max(48, viewport.clientWidth * .16);
+            suppressClick = true;
+            requestAnimationFrame(() => { suppressClick = false; });
+            if (Math.abs(dx) >= threshold) {
+                const next = dx < 0 ? Math.min(validTabs.length - 1, activeIndex + 1) : Math.max(0, activeIndex - 1);
+                if (next !== activeIndex) activate(validTabs[next].dataset.fdTab);
+                else positionTrack(true);
+            } else positionTrack(true);
+        }
+        pointerStart = null;
+        horizontalDrag = false;
+    };
+    viewport.addEventListener('pointerup', finishSwipe, { passive:true });
+    viewport.addEventListener('pointercancel', () => {
+        pointerStart = null;
+        horizontalDrag = false;
+        positionTrack(true);
+    }, { passive:true });
+    viewport.addEventListener('click', event => {
+        if (!suppressClick) return;
+        event.preventDefault();
+        event.stopPropagation();
+    }, true);
+
+    window.addEventListener('popstate', event => {
+        if (!event.state?.fdPersistentDashboard) return;
+        event.stopImmediatePropagation();
+        const name = new URLSearchParams(location.search).get('tab') || 'profile';
+        activate(name, { updateHistory:false, scrollTopOnRepeat:false });
+    }, true);
+
+    if (!history.state?.fdPersistentDashboard) updateUrl(activeName, true);
+    syncPanels();
+    positionTrack(false);
+    window.addEventListener('resize', () => positionTrack(false), { passive:true });
 })();
 </script>
 @endpush

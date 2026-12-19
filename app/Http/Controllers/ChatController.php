@@ -422,6 +422,65 @@ class ChatController extends Controller
         ]);
     }
 
+    /** Hide one message only for the signed-in participant. */
+    public function hideMessage(
+        Request $request,
+        Conversation $conversation,
+        ChatMessage $message
+    ): JsonResponse {
+        $user = $request->user();
+        $this->ensureMessageBelongsToConversation($conversation, $message, $user);
+
+        DB::table('chat_message_hides')->updateOrInsert(
+            [
+                'chat_message_id' => $message->id,
+                'user_id' => $user->id,
+            ],
+            [
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]
+        );
+
+        return response()->json([
+            'hidden' => true,
+            'scope' => 'current_user',
+            'messageId' => (string) $message->id,
+        ]);
+    }
+
+    /** Report a specific message sent by the other participant. */
+    public function reportMessage(
+        Request $request,
+        Conversation $conversation,
+        ChatMessage $message
+    ): JsonResponse {
+        $user = $request->user();
+        $this->ensureMessageBelongsToConversation($conversation, $message, $user);
+
+        abort_unless((int) $message->sender_id !== (int) $user->id, 422, 'Kamu tidak bisa melaporkan pesan sendiri.');
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:2000'],
+        ]);
+
+        $report = ChatReport::query()->create([
+            'conversation_id' => $conversation->id,
+            'chat_message_id' => $message->id,
+            'reporter_id' => $user->id,
+            'reported_user_id' => $message->sender_id,
+            'reason' => trim($validated['reason']),
+            'status' => 'open',
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'id' => (string) $report->id,
+            'messageId' => (string) $message->id,
+            'status' => $report->status,
+        ], 201);
+    }
+
     /** Stream an attachment only to a participant of its conversation. */
     public function attachment(
         Request $request,
@@ -550,7 +609,17 @@ class ChatController extends Controller
 
         abort_unless($peer, 403, 'Kamu bukan bagian dari percakapan ini.');
 
-        $latestMessage = $conversation->latestMessage;
+        $latestMessage = ChatMessage::query()
+            ->where('conversation_id', $conversation->id)
+            ->whereNotExists(function ($query) use ($viewer) {
+                $query->selectRaw('1')
+                    ->from('chat_message_hides')
+                    ->whereColumn('chat_message_hides.chat_message_id', 'chat_messages.id')
+                    ->where('chat_message_hides.user_id', $viewer->id);
+            })
+            ->orderByDesc('id')
+            ->first();
+
         $lastMessageText = trim((string) ($latestMessage?->body ?? ''));
 
         if ($latestMessage?->deleted_at !== null) {
@@ -571,6 +640,12 @@ class ChatController extends Controller
             ->where('conversation_id', $conversation->id)
             ->where('sender_id', $peer->id)
             ->whereNull('read_at')
+            ->whereNotExists(function ($query) use ($viewer) {
+                $query->selectRaw('1')
+                    ->from('chat_message_hides')
+                    ->whereColumn('chat_message_hides.chat_message_id', 'chat_messages.id')
+                    ->where('chat_message_hides.user_id', $viewer->id);
+            })
             ->count();
 
         return [
@@ -602,6 +677,12 @@ class ChatController extends Controller
         return ChatMessage::query()
             ->with('sender:id,name,avatar_url')
             ->where('conversation_id', $conversation->id)
+            ->whereNotExists(function ($query) use ($request) {
+                $query->selectRaw('1')
+                    ->from('chat_message_hides')
+                    ->whereColumn('chat_message_hides.chat_message_id', 'chat_messages.id')
+                    ->where('chat_message_hides.user_id', $request->user()->id);
+            })
             ->orderByDesc('id')
             ->limit(100)
             ->get()

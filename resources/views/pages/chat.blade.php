@@ -498,8 +498,8 @@
 
     .chat-message-bubble:hover .chat-message-action-trigger,
     .chat-message-bubble:focus-within .chat-message-action-trigger,
-    .chat-message-row.is-mine.is-actions-visible .chat-message-action-trigger,
-    .chat-message-row.is-mine .chat-message-action-wrap.is-open .chat-message-action-trigger {
+    .chat-message-row.is-actions-visible .chat-message-action-trigger,
+    .chat-message-row .chat-message-action-wrap.is-open .chat-message-action-trigger {
         opacity: 1;
         pointer-events: auto;
     }
@@ -1132,6 +1132,49 @@
             min-height: 0;
         }
     }
+
+    /* Header actions grouped in a single overflow menu. */
+    .chat-room-menu-wrap{position:relative;z-index:45}
+    .chat-room-menu-trigger{display:grid;width:39px;height:39px;place-items:center;border:1px solid var(--border);border-radius:12px;background:var(--bg-raised);color:var(--text-secondary);cursor:pointer}
+    .chat-room-menu-trigger:hover,.chat-room-menu-wrap[aria-expanded="true"] .chat-room-menu-trigger{background:var(--bg-hover,var(--bg-raised));color:var(--text-primary)}
+    .chat-room-menu-trigger svg{width:19px;height:19px}
+    .chat-room-menu{position:absolute;top:calc(100% + 8px);right:0;display:none;min-width:195px;padding:6px;border:1px solid var(--border-strong);border-radius:13px;background:var(--bg-surface);box-shadow:0 16px 42px #0009}
+    .chat-room-menu-wrap.is-open .chat-room-menu{display:grid;gap:3px}
+    .chat-room-menu button{display:flex;align-items:center;gap:10px;min-height:39px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--text-primary);font:inherit;font-size:12px;font-weight:700;text-align:left;cursor:pointer}
+    .chat-room-menu button:hover{background:var(--bg-raised)}
+    .chat-room-menu button.is-danger{color:#ff898b}
+    .chat-room-menu button.is-blocked{color:#f0b232}
+    .chat-room-menu button svg{width:16px;height:16px;flex:0 0 auto}
+    .chat-room-profile-link{display:flex;align-items:center;gap:10px;min-width:0;color:inherit;text-decoration:none}
+    .chat-room-profile-link:hover .chat-room-person-name{text-decoration:underline}
+    .chat-room-profile-link .chat-room-person-copy{min-width:0}
+    .chat-room-person-top .chat-room-person-name a{color:inherit;text-decoration:none}
+    .chat-message-row .chat-message-action-wrap{opacity:0;pointer-events:none;transition:opacity .14s ease}
+    .chat-message-row:hover .chat-message-action-wrap,
+    .chat-message-row:focus-within .chat-message-action-wrap,
+    .chat-message-row.is-actions-visible .chat-message-action-wrap{opacity:1;pointer-events:auto}
+    .chat-message-action-menu{min-width:190px}
+    .chat-message-action-item{min-height:36px;font-size:11px}
+    .chat-message-action-item.is-danger{color:#ff8588}
+    .chat-message-action-item.is-danger:hover{background:rgba(242,63,66,.12)}
+    .chat-delete-confirm-backdrop{position:fixed;inset:0;z-index:12040;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(8px)}
+    .chat-delete-confirm-dialog{width:min(100%,420px);padding:22px;border:1px solid var(--border-strong);border-radius:18px;background:var(--bg-surface);box-shadow:0 28px 80px #000a}
+    .chat-delete-confirm-dialog h2{margin:0 0 8px;color:var(--text-primary);font-size:17px;font-weight:850}
+    .chat-delete-confirm-dialog p{margin:0;color:var(--text-secondary);font-size:12px;line-height:1.65}
+    .chat-delete-confirm-actions{display:flex;flex-direction:column;gap:8px;margin-top:20px}
+    .chat-delete-confirm-actions button{min-height:43px;padding:0 14px;border:1px solid var(--border);border-radius:11px;background:var(--bg-raised);color:var(--text-primary);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+    .chat-delete-confirm-actions button.is-danger{border-color:transparent;background:#d83e45;color:#fff}
+    .chat-delete-confirm-actions button.is-cancel{background:transparent;color:var(--text-secondary)}
+    @media(max-width:900px){
+        .chat-room-menu-trigger{width:36px;height:36px}
+        .chat-room-menu{min-width:180px}
+    }
+    @media(max-width:700px){
+        .chat-message-row .chat-message-action-wrap{opacity:1;pointer-events:auto}
+        .chat-message-action-trigger{width:30px;height:28px}
+        .chat-delete-confirm-backdrop{align-items:center;padding:16px}
+    }
+
 </style>
 @endpush
 
@@ -1148,6 +1191,8 @@
     data-delete-url-template="{{ route('chat.conversations.destroy', ['conversation' => '__CONVERSATION_ID__']) }}"
     data-update-message-url-template="{{ route('chat.messages.update', ['conversation' => '__CONVERSATION_ID__', 'message' => '__MESSAGE_ID__']) }}"
     data-delete-message-url-template="{{ route('chat.messages.destroy', ['conversation' => '__CONVERSATION_ID__', 'message' => '__MESSAGE_ID__']) }}"
+    data-hide-message-url-template="{{ route('chat.messages.hide', ['conversation' => '__CONVERSATION_ID__', 'message' => '__MESSAGE_ID__']) }}"
+    data-report-message-url-template="{{ route('chat.messages.report', ['conversation' => '__CONVERSATION_ID__', 'message' => '__MESSAGE_ID__']) }}"
     data-block-url-template="{{ route('chat.users.block', ['targetUser' => '__USER_ID__']) }}"
     data-unblock-url-template="{{ route('chat.users.unblock', ['targetUser' => '__USER_ID__']) }}"
     data-report-url-template="{{ route('chat.conversations.report', ['conversation' => '__CONVERSATION_ID__']) }}"
@@ -1209,6 +1254,18 @@
         </div>
     </form>
 </div>
+
+<div class="chat-delete-confirm-backdrop chat-hidden" id="chatDeleteMessageModal" role="dialog" aria-modal="true" aria-labelledby="chatDeleteMessageTitle">
+    <div class="chat-delete-confirm-dialog">
+        <h2 id="chatDeleteMessageTitle">Hapus pesan?</h2>
+        <p>Pilih apakah pesan ini hanya disembunyikan dari akunmu atau dihapus untuk semua peserta percakapan.</p>
+        <div class="chat-delete-confirm-actions">
+            <button type="button" id="chatDeleteForMe">Hapus untuk diri sendiri</button>
+            <button type="button" class="is-danger" id="chatDeleteForEveryone">Hapus untuk semua orang</button>
+            <button type="button" class="is-cancel" id="chatDeleteMessageCancel">Batal</button>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -1225,6 +1282,8 @@
         destroy: root.dataset.deleteUrlTemplate,
         updateMessage: root.dataset.updateMessageUrlTemplate,
         destroyMessage: root.dataset.deleteMessageUrlTemplate,
+        hideMessage: root.dataset.hideMessageUrlTemplate,
+        reportMessage: root.dataset.reportMessageUrlTemplate,
         block: root.dataset.blockUrlTemplate,
         unblock: root.dataset.unblockUrlTemplate,
         report: root.dataset.reportUrlTemplate,
@@ -1265,6 +1324,8 @@
         editingMessageId: null,
         actionMenuMessageId: null,
         actionVisibleMessageId: null,
+        pendingDeleteMessageId: null,
+        reportMessageId: null,
     };
 
     let toastTimeout = null;
@@ -1571,38 +1632,57 @@
             return;
         }
 
-        const profileLink = conversation.peerFreelancerId && conversation.peerHandle
-            ? `<a class="chat-profile-link" href="${escapeHtml(replaceRouteToken(urls.profile, '__HANDLE__', conversation.peerHandle))}">Profil <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3h7v7M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>`
-            : '';
         const blockedByMe = Boolean(conversation.isBlockedByMe);
+        const hasProfile = Boolean(conversation.peerFreelancerId && conversation.peerHandle);
+        const profileUrl = hasProfile
+            ? replaceRouteToken(urls.profile, '__HANDLE__', conversation.peerHandle)
+            : '';
+
+        const identityMarkup = hasProfile
+            ? `<a class="chat-room-profile-link" href="${escapeHtml(profileUrl)}">
+                    ${avatarMarkup(conversation.peerAvatarUrl, conversation.peerName, true)}
+                    <div class="chat-room-person-copy">
+                        <div class="chat-room-person-top">
+                            <h2 class="chat-room-person-name">${escapeHtml(conversation.peerName)}</h2>
+                        </div>
+                        <p class="chat-room-person-meta">@${escapeHtml(conversation.peerHandle || 'pengguna')} · ${conversation.peerAccountType === 'freelancer' ? 'Freelancer' : 'Akun Normal'}</p>
+                    </div>
+                </a>`
+            : `${avatarMarkup(conversation.peerAvatarUrl, conversation.peerName, true)}
+                <div class="chat-room-person-copy">
+                    <div class="chat-room-person-top">
+                        <h2 class="chat-room-person-name">${escapeHtml(conversation.peerName)}</h2>
+                    </div>
+                    <p class="chat-room-person-meta">@${escapeHtml(conversation.peerHandle || 'pengguna')} · ${conversation.peerAccountType === 'freelancer' ? 'Freelancer' : 'Akun Normal'}</p>
+                </div>`;
 
         elements.roomHeader.innerHTML = `
             <div class="chat-room-person">
                 <button type="button" class="chat-back-button" id="chatBackButton" aria-label="Kembali ke daftar chat">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                 </button>
-                ${avatarMarkup(conversation.peerAvatarUrl, conversation.peerName, true)}
-                <div class="chat-room-person-copy">
-                    <div class="chat-room-person-top">
-                        <h2 class="chat-room-person-name">${escapeHtml(conversation.peerName)}</h2>
-                        ${profileLink}
-                    </div>
-                    <p class="chat-room-person-meta">@${escapeHtml(conversation.peerHandle || 'pengguna')} · ${conversation.peerAccountType === 'freelancer' ? 'Freelancer' : 'Akun Normal'}</p>
-                </div>
+                ${identityMarkup}
             </div>
             <div class="chat-room-actions">
-                <button type="button" class="chat-action-button is-delete" id="chatDeleteButton" title="Hapus chat dari daftar kamu" aria-label="Hapus chat">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-.9 14H5.9L5 6m4 4v6m6-6v6"/></svg>
-                    <span class="chat-action-label">Hapus</span>
-                </button>
-                <button type="button" class="chat-action-button${blockedByMe ? ' is-blocked' : ''}" id="chatBlockButton" title="${blockedByMe ? 'Buka blokir' : 'Blokir pengguna'}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>
-                    <span class="chat-action-label">${blockedByMe ? 'Buka Blokir' : 'Blokir'}</span>
-                </button>
-                <button type="button" class="chat-action-button is-danger" id="chatReportButton" title="Laporkan chat">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5m0 0c5-4 10 4 16 0v11c-6 4-11-4-16 0"/></svg>
-                    <span class="chat-action-label">Laporkan</span>
-                </button>
+                <div class="chat-room-menu-wrap" id="chatRoomMenuWrap">
+                    <button type="button" class="chat-room-menu-trigger" id="chatRoomMenuTrigger" aria-label="Menu percakapan" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                    </button>
+                    <div class="chat-room-menu" role="menu">
+                        <button type="button" id="chatDeleteButton" role="menuitem">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-.9 14H5.9L5 6m4 4v6m6-6v6"/></svg>
+                            Hapus chat dari daftar
+                        </button>
+                        <button type="button" id="chatBlockButton" class="${blockedByMe ? 'is-blocked' : ''}" role="menuitem">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>
+                            ${blockedByMe ? 'Buka blokir' : 'Blokir pengguna'}
+                        </button>
+                        <button type="button" id="chatReportButton" class="is-danger" role="menuitem">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5m0 0c5-4 10 4 16 0v11c-6 4-11-4-16 0"/></svg>
+                            Laporkan percakapan
+                        </button>
+                    </div>
+                </div>
             </div>`;
 
         document.getElementById('chatBackButton')?.addEventListener('click', () => {
@@ -1614,10 +1694,33 @@
             renderRoom();
             syncMobilePanes();
         });
-        document.getElementById('chatDeleteButton')?.addEventListener('click', deleteConversation);
-        document.getElementById('chatBlockButton')?.addEventListener('click', toggleBlock);
-        document.getElementById('chatReportButton')?.addEventListener('click', openReportModal);
+        document.getElementById('chatDeleteButton')?.addEventListener('click', () => {
+            closeRoomMenu();
+            deleteConversation();
+        });
+        document.getElementById('chatBlockButton')?.addEventListener('click', () => {
+            closeRoomMenu();
+            toggleBlock();
+        });
+        document.getElementById('chatReportButton')?.addEventListener('click', () => {
+            closeRoomMenu();
+            openReportModal();
+        });
+
+        const roomMenu = document.getElementById('chatRoomMenuWrap');
+        const roomMenuTrigger = document.getElementById('chatRoomMenuTrigger');
+        roomMenuTrigger?.addEventListener('click', () => {
+            const open = roomMenu?.classList.toggle('is-open') || false;
+            roomMenuTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
         attachAvatarFallbacks(elements.roomHeader);
+    }
+
+    function closeRoomMenu() {
+        const menu = document.getElementById('chatRoomMenuWrap');
+        const trigger = document.getElementById('chatRoomMenuTrigger');
+        menu?.classList.remove('is-open');
+        trigger?.setAttribute('aria-expanded', 'false');
     }
 
     function localDateKey(value) {
@@ -1729,17 +1832,24 @@
 
     function messageActionMarkup(message) {
         const mine = String(message.senderId) === currentUserId;
-        if (!mine || message.pending || message.isDeleted || state.editingMessageId === String(message.id)) return '';
+        if (message.pending || message.isDeleted || state.editingMessageId === String(message.id)) return '';
 
+        const id = escapeHtml(message.id);
         const open = state.actionMenuMessageId === String(message.id);
+        const copyButton = `<button type="button" class="chat-message-action-item" data-message-action="copy" data-message-id="${id}" role="menuitem">Salin</button>`;
+        const menuItems = mine
+            ? `${copyButton}
+               <button type="button" class="chat-message-action-item" data-message-action="edit" data-message-id="${id}" role="menuitem">Edit pesan</button>
+               <button type="button" class="chat-message-action-item is-danger" data-message-action="delete" data-message-id="${id}" role="menuitem">Hapus</button>`
+            : `${copyButton}
+               <button type="button" class="chat-message-action-item" data-message-action="hide" data-message-id="${id}" role="menuitem">Hapus untuk diri sendiri</button>
+               <button type="button" class="chat-message-action-item is-danger" data-message-action="report" data-message-id="${id}" role="menuitem">Laporkan pesan</button>`;
+
         return `<div class="chat-message-action-wrap${open ? ' is-open' : ''}">
-            <button type="button" class="chat-message-action-trigger" data-message-action-toggle="${escapeHtml(message.id)}" aria-label="Aksi pesan" aria-expanded="${open ? 'true' : 'false'}" title="Aksi pesan">
+            <button type="button" class="chat-message-action-trigger" data-message-action-toggle="${id}" aria-label="Aksi pesan" aria-expanded="${open ? 'true' : 'false'}" title="Aksi pesan">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
             </button>
-            <div class="chat-message-action-menu" role="menu">
-                <button type="button" class="chat-message-action-item" data-message-action="edit" data-message-id="${escapeHtml(message.id)}" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 4 4M4 20l4-.8L19 8a2.8 2.8 0 0 0-4-4L4 15z"/><path d="M13 5 19 11"/></svg>Edit pesan</button>
-                <button type="button" class="chat-message-action-item is-danger" data-message-action="delete" data-message-id="${escapeHtml(message.id)}" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>Hapus pesan</button>
-            </div>
+            <div class="chat-message-action-menu" role="menu">${menuItems}</div>
         </div>`;
     }
 
@@ -1774,7 +1884,7 @@
             const mine = String(message.senderId) === currentUserId;
             const isDeleted = Boolean(message.isDeleted);
             const isEditing = state.editingMessageId === String(message.id);
-            const bubbleClasses = `chat-message-bubble${mine && !isDeleted ? ' has-actions' : ''}`;
+            const bubbleClasses = `chat-message-bubble${!isDeleted ? ' has-actions' : ''}`;
             let bodyMarkup = '';
 
             if (isEditing) {
@@ -2123,10 +2233,41 @@
         }
     }
 
+    function openMessageDeleteModal(messageId) {
+        const message = state.messages.find((item) => String(item.id) === String(messageId));
+        if (!message || String(message.senderId) !== currentUserId || message.isDeleted) return;
+        state.pendingDeleteMessageId = String(messageId);
+        document.getElementById('chatDeleteMessageModal')?.classList.remove('chat-hidden');
+    }
+
+    function closeMessageDeleteModal() {
+        document.getElementById('chatDeleteMessageModal')?.classList.add('chat-hidden');
+        state.pendingDeleteMessageId = null;
+    }
+
+    async function hideMessageForMe(messageId) {
+        const conversationId = state.activeConversationId;
+        if (!conversationId) return;
+        const url = replaceRouteToken(
+            replaceRouteToken(urls.hideMessage, '__CONVERSATION_ID__', conversationId),
+            '__MESSAGE_ID__',
+            messageId
+        );
+        try {
+            await requestJson(url, { method: 'DELETE' });
+            state.messages = state.messages.filter((item) => String(item.id) !== String(messageId));
+            state.actionMenuMessageId = null;
+            state.actionVisibleMessageId = null;
+            renderMessages({ preserveScroll: true });
+            showToast('Pesan dihapus dari tampilanmu.');
+        } catch (error) {
+            showToast(error.message || 'Pesan gagal disembunyikan.', 'error');
+        }
+    }
+
     async function deleteSingleMessage(messageId) {
         const message = state.messages.find((item) => String(item.id) === String(messageId));
         if (!message || String(message.senderId) !== currentUserId || message.isDeleted) return;
-        if (!window.confirm('Hapus pesan ini untuk semua peserta percakapan?')) return;
 
         const url = replaceRouteToken(
             replaceRouteToken(urls.destroyMessage, '__CONVERSATION_ID__', state.activeConversationId),
@@ -2138,10 +2279,41 @@
             state.messages = state.messages.map((item) => String(item.id) === String(messageId) ? payload.message : item);
             state.actionMenuMessageId = null;
             state.actionVisibleMessageId = null;
+            closeMessageDeleteModal();
             renderMessages({ preserveScroll: true });
             showToast('Pesan dihapus untuk semua peserta.');
         } catch (error) {
             showToast(error.message || 'Pesan gagal dihapus.', 'error');
+        }
+    }
+
+    async function copyMessage(messageId) {
+        const message = state.messages.find((item) => String(item.id) === String(messageId));
+        if (!message) return;
+        const text = String(message.body || message.attachmentUrl || '').trim();
+        if (!text) {
+            showToast('Tidak ada teks yang bisa disalin.', 'error');
+            return;
+        }
+
+        try {
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                textarea.remove();
+            }
+            state.actionMenuMessageId = null;
+            renderMessages({ preserveScroll: true });
+            showToast('Pesan disalin.');
+        } catch (_) {
+            showToast('Pesan tidak dapat disalin.', 'error');
         }
     }
 
@@ -2159,7 +2331,7 @@
 
     elements.messages.addEventListener('pointerdown', (event) => {
         if (!isMobile() || event.pointerType === 'mouse') return;
-        const bubble = event.target.closest('.chat-message-bubble[data-own-message="1"]');
+        const bubble = event.target.closest('.chat-message-bubble[data-message-id]');
         if (!bubble || event.target.closest('button, a, input, textarea, audio, video')) return;
 
         clearLongPress();
@@ -2191,7 +2363,7 @@
         elements.messages.addEventListener(eventName, clearLongPress, { passive: true });
     });
     elements.messages.addEventListener('contextmenu', (event) => {
-        if (isMobile() && event.target.closest('.chat-message-row.is-mine')) event.preventDefault();
+        if (isMobile() && event.target.closest('.chat-message-row')) event.preventDefault();
     });
 
     elements.messages.addEventListener('click', (event) => {
@@ -2232,7 +2404,13 @@
                 const textarea = elements.messages.querySelector(`[data-edit-message-form="${CSS.escape(messageId)}"] textarea`);
                 textarea?.focus();
             } else if (action.dataset.messageAction === 'delete') {
-                deleteSingleMessage(messageId);
+                openMessageDeleteModal(messageId);
+            } else if (action.dataset.messageAction === 'hide') {
+                hideMessageForMe(messageId);
+            } else if (action.dataset.messageAction === 'copy') {
+                copyMessage(messageId);
+            } else if (action.dataset.messageAction === 'report') {
+                openReportModal(messageId);
             }
             return;
         }
@@ -2272,6 +2450,7 @@
     });
 
     document.addEventListener('click', (event) => {
+        if (!event.target.closest('#chatRoomMenuWrap')) closeRoomMenu();
         if (state.actionMenuMessageId && !event.target.closest('.chat-message-action-wrap')) {
             state.actionMenuMessageId = null;
             if (isMobile()) state.actionVisibleMessageId = null;
@@ -2324,7 +2503,10 @@
         }
     }
 
-    function openReportModal() {
+    function openReportModal(messageId = null) {
+        state.reportMessageId = messageId ? String(messageId) : null;
+        const title = document.getElementById('chatReportTitle');
+        if (title) title.textContent = state.reportMessageId ? 'Laporkan Pesan' : 'Laporkan Percakapan';
         elements.reportReason.value = '';
         elements.reportModal.classList.remove('chat-hidden');
         elements.reportReason.focus();
@@ -2332,6 +2514,9 @@
 
     function closeReportModal() {
         elements.reportModal.classList.add('chat-hidden');
+        state.reportMessageId = null;
+        const title = document.getElementById('chatReportTitle');
+        if (title) title.textContent = 'Laporkan Percakapan';
     }
 
     async function submitReport(event) {
@@ -2345,14 +2530,24 @@
         elements.reportSubmit.disabled = true;
         elements.reportSubmit.textContent = 'Mengirim...';
         try {
-            const url = replaceRouteToken(urls.report, '__CONVERSATION_ID__', state.activeConversation.id);
+            let url;
+            if (state.reportMessageId) {
+                url = replaceRouteToken(
+                    replaceRouteToken(urls.reportMessage, '__CONVERSATION_ID__', state.activeConversation.id),
+                    '__MESSAGE_ID__',
+                    state.reportMessageId
+                );
+            } else {
+                url = replaceRouteToken(urls.report, '__CONVERSATION_ID__', state.activeConversation.id);
+            }
             await requestJson(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ reason }),
             });
+            const messageReport = Boolean(state.reportMessageId);
             closeReportModal();
-            showToast('Laporan chat dikirim ke moderator.');
+            showToast(messageReport ? 'Laporan pesan dikirim ke moderator.' : 'Laporan chat dikirim ke moderator.');
         } catch (error) {
             showToast(error.message || 'Gagal mengirim laporan.', 'error');
         } finally {
@@ -2372,6 +2567,19 @@
     });
 
     elements.reportForm.addEventListener('submit', submitReport);
+    document.getElementById('chatDeleteMessageCancel')?.addEventListener('click', closeMessageDeleteModal);
+    document.getElementById('chatDeleteMessageModal')?.addEventListener('click', (event) => {
+        if (event.target.id === 'chatDeleteMessageModal') closeMessageDeleteModal();
+    });
+    document.getElementById('chatDeleteForMe')?.addEventListener('click', () => {
+        const id = state.pendingDeleteMessageId;
+        if (id) hideMessageForMe(id);
+        closeMessageDeleteModal();
+    });
+    document.getElementById('chatDeleteForEveryone')?.addEventListener('click', () => {
+        const id = state.pendingDeleteMessageId;
+        if (id) deleteSingleMessage(id);
+    });
     document.getElementById('chatReportClose').addEventListener('click', closeReportModal);
     document.getElementById('chatReportCancel').addEventListener('click', closeReportModal);
     elements.reportModal.addEventListener('click', (event) => {

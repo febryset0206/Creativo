@@ -9,6 +9,7 @@ class ChatReport extends Model
 {
     protected $fillable = [
         'conversation_id',
+        'chat_message_id',
         'reporter_id',
         'reported_user_id',
         'reason',
@@ -18,6 +19,11 @@ class ChatReport extends Model
     public function conversation(): BelongsTo
     {
         return $this->belongsTo(Conversation::class);
+    }
+
+    public function chatMessage(): BelongsTo
+    {
+        return $this->belongsTo(ChatMessage::class, 'chat_message_id');
     }
 
     public function reporter(): BelongsTo

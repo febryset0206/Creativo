@@ -84,11 +84,14 @@
     .fpv-tab.active{color:var(--text-primary)}
     .fpv-tab:focus-visible{outline:2px solid var(--primary);outline-offset:-3px;border-radius:5px}
     .fpv-tab-indicator{position:absolute;left:0;bottom:0;width:0;height:3px;border-radius:5px;background:var(--primary);transform:translate3d(0,0,0);transition:transform .46s cubic-bezier(.22,.68,0,1),width .46s cubic-bezier(.22,.68,0,1);pointer-events:none;will-change:transform,width}
-    .fpv-tab-viewport{width:100%;overflow:hidden;position:relative;touch-action:pan-y pinch-zoom;overscroll-behavior-x:contain}
-    .fpv-tab-track{display:flex;align-items:stretch;width:100%;transform:translate3d(0,0,0);transition:transform .48s cubic-bezier(.22,.68,0,1);will-change:transform}
-    .fpv-tab-panel{flex:0 0 100%;min-width:0;align-self:stretch}
+    .fpv-tab-viewport{width:100%;min-height:0;overflow:hidden;position:relative;touch-action:pan-y pinch-zoom;overscroll-behavior-x:contain;overflow-anchor:none}
+    .fpv-tab-track{display:flex;align-items:stretch;gap:0;width:100%;transform:translate3d(0,0,0);transition:transform .48s cubic-bezier(.22,.68,0,1);will-change:transform;overflow-anchor:none}
+    .fpv-tab-panel{flex:0 0 100%;width:100%;max-width:100%;min-width:0;align-self:stretch;padding:0 12px;box-sizing:border-box;overflow-anchor:none}
     .fpv-tab-panel[aria-hidden="true"]{pointer-events:none}
     .fpv-panel{margin-top:16px}
+    .fpv-wrap{overflow-anchor:none}
+    .fpv-content{overflow-anchor:none}
+    @media(max-width:850px){.fpv-tab-panel{flex-basis:100%;padding-inline:8px}}
     @media(prefers-reduced-motion:reduce){.fpv-tab-indicator,.fpv-tab-track,.fpv-tab{transition:none!important}}
     .fpv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:10px}
     .fpv-work-card,.fpv-price-card,.fpv-info-card{min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:15px;background:var(--bg-surface)}
@@ -153,6 +156,9 @@
     .fpv-contact-message:hover{background:var(--bg-selected);color:var(--text-primary)}
     .fpv-contact-hire{border-color:#26965b;background:#26965b;color:#fff}
     .fpv-contact-hire:hover{border-color:#21834f;background:#21834f;color:#fff}
+    .fpv-owner-dashboard-actions{grid-template-columns:minmax(0,1fr);max-width:420px;margin-left:auto;margin-right:auto}
+    .fpv-contact-dashboard{width:100%;border-color:var(--primary);background:var(--primary);color:#fff}
+    .fpv-contact-dashboard:hover{border-color:var(--primary-hover);background:var(--primary-hover);color:#fff}
     @media(max-width:650px){.fpv-contact-actions{gap:8px;margin-top:20px}.fpv-contact-btn{min-height:46px;padding:0 10px;font-size:11px}}
 </style>
 @endpush
@@ -177,14 +183,6 @@
 @endphp
 
 <div class="fpv-wrap">
-
-    @if($isOwner)
-        <div class="fpv-toolbar">
-            <a href="{{ route('freelancer.dashboard') }}" class="fpv-button">
-                ← Dashboard Freelancer
-            </a>
-        </div>
-    @endif
 
     <section class="fpv-hero">
         <div class="fpv-banner">
@@ -322,7 +320,14 @@
                 </div>
             </div>
 
-            @if(!$isOwner)
+            @if($isOwner)
+                <div class="fpv-contact-actions fpv-owner-dashboard-actions" aria-label="Dashboard freelancer">
+                    <a href="{{ route('freelancer.dashboard') }}" class="fpv-contact-btn fpv-contact-dashboard">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"></rect><rect x="13" y="3" width="8" height="5" rx="1.5"></rect><rect x="13" y="10" width="8" height="11" rx="1.5"></rect><rect x="3" y="13" width="8" height="8" rx="1.5"></rect></svg>
+                        Dashboard Freelancer
+                    </a>
+                </div>
+            @else
                 <div class="fpv-contact-actions" aria-label="Hubungi freelancer">
                     <a href="{{ route('chat.open-freelancer', ['freelancer' => $profile->id]) }}" class="fpv-contact-btn fpv-contact-message">
                         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"></path></svg>
@@ -671,14 +676,9 @@
         keepTabVisible(nextTab);
         setTrackPosition(activeIndex, true);
 
-        const savedPosition = scrollPositions.has(activeName)
-            ? scrollPositions.get(activeName)
-            : (window.scrollY || window.pageYOffset || 0);
-
-        if (!scrollPositions.has(activeName)) scrollPositions.set(activeName, savedPosition);
-
-        // Every panel stays mounted at the same width; restore only the tab's own page scroll.
-        window.scrollTo(0, savedPosition);
+        // Keep the document's current vertical position when switching tabs.
+        // Restoring a different window.scrollY here caused a visible up/down snap
+        // whenever the destination panel had a different content height.
     }
 
     validTabs.forEach(tab => {

@@ -78,7 +78,12 @@
     .post-context-menu-popover [data-post-menu-action="take-down"] { color:#ff9b9b; }
     .fpv-work-card > .post-context-menu { position:absolute; top:9px; right:9px; z-index:12; }
     .fpv-work-card > .post-context-menu > summary { width:32px; height:32px; border-color:rgba(255,255,255,.16); background:rgba(12,13,22,.78); color:#fff; backdrop-filter:blur(12px); }
-    .social-post-head > .post-context-menu { margin-left:auto; }
+    .social-post { position:relative; z-index:0; isolation:isolate; }
+    .social-post-head { position:relative; z-index:2; }
+    .social-post-head > .post-context-menu { margin-left:auto; z-index:35; }
+    .social-post-head .post-context-menu-popover { z-index:60; }
+    /* Keep the global application header above feed-card menus. */
+    .topbar { z-index:1000 !important; }
     .post-detail-creator > .post-context-menu { margin-left:0; }
     .post-report-modal { position:fixed; inset:0; z-index:13050; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(2,3,8,.72); backdrop-filter:blur(7px); }
     .post-report-modal.open { display:flex; }
@@ -178,6 +183,20 @@
         touch-action:pan-y;
     }
     .creativo-media-player--audio .creativo-player-media { display:none; }
+    .creativo-player-gradient {
+        position:absolute;
+        inset:0;
+        z-index:5;
+        pointer-events:none;
+        opacity:1;
+        transition:opacity .22s ease;
+        background:linear-gradient(180deg,rgba(0,0,0,.22) 0%,rgba(0,0,0,0) 24%,rgba(0,0,0,0) 58%,rgba(0,0,0,.52) 100%);
+    }
+    .creativo-media-player.is-playing.is-controls-hidden .creativo-player-gradient { opacity:0; }
+    @media (max-width:850px), (pointer:coarse) {
+        /* Mobile keeps a subtle lower fade for the caption/context below the media. */
+        .creativo-media-player.is-playing.is-controls-hidden .creativo-player-gradient { opacity:.88; }
+    }
     .creativo-player-controls {
         position:absolute;
         right:0;
@@ -802,8 +821,8 @@
     .creativo-portfolio-edit-submit { border-color: var(--primary); background: var(--primary); color: #fff; }
     .creativo-portfolio-edit-secondary:disabled,
     .creativo-portfolio-edit-submit:disabled { opacity: .55; cursor: wait; }
-    .creativo-portfolio-edit-preview { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 10px; }
-    .creativo-portfolio-edit-preview img { width: 76px; height: 76px; object-fit: cover; border-radius: 9px; }
+    .creativo-portfolio-edit-preview { display:flex; align-items:center; gap:10px; color:var(--text-muted); font-size:10px; min-width:0; }
+    .creativo-portfolio-edit-preview canvas { display:block; flex:0 0 76px; width:76px; height:76px; aspect-ratio:1 / 1; object-fit:cover; border-radius:9px; background:linear-gradient(135deg,#30365f,#10121e); }
     .creativo-portfolio-edit-actions {
         display: flex;
         justify-content: flex-end;
@@ -845,7 +864,21 @@
         .creativo-portfolio-edit-form { padding: 14px 16px 17px; }
     }
 
+    @media (max-width:850px), (pointer:coarse) and (max-height:600px) {
+        #postViewerModal .post-viewer-content { position:relative; overflow:hidden; }
+        #postViewerModal .post-viewer-media-viewport { touch-action:none; -webkit-user-select:none; user-select:none; }
+        #postViewerModal .post-detail-layout.is-post-dragging,
+        #postViewerModal .post-detail-layout.is-post-settling {
+            will-change:transform;
+            backface-visibility:hidden;
+        }
+        #postViewerModal .post-detail-layout.is-post-dragging { transition:none!important; }
+        #postViewerModal .post-detail-layout.is-post-settling {
+            transition:transform .245s cubic-bezier(.22,.61,.36,1);
+        }
+    }
 </style>
+
 @endpush
 
 <div class="post-viewer-modal" id="postViewerModal" aria-hidden="true">
@@ -884,6 +917,7 @@
 
 @push('scripts')
 <script>
+
 (() => {
     if (window.creativoHomeMediaPlayerReady) return;
     window.creativoHomeMediaPlayerReady = true;
@@ -1073,7 +1107,10 @@
 
         const rewindIndicator = makeSeekIndicator('left');
         const forwardIndicator = makeSeekIndicator('right');
-        wrapper.append(center, rewindIndicator, forwardIndicator, controls);
+        const gradientLayer = document.createElement('div');
+        gradientLayer.className = 'creativo-player-gradient';
+        gradientLayer.setAttribute('aria-hidden', 'true');
+        wrapper.append(gradientLayer, center, rewindIndicator, forwardIndicator, controls);
 
         let hasStarted = false;
         let seeking = false;
@@ -1172,6 +1209,7 @@
 
         const togglePlayback = () => {
             if (media.paused || media.ended) {
+                playbackCoordinator.beforeManualPlay(media);
                 hasStarted = true;
                 const result = media.play();
                 if (result && typeof result.catch === 'function') {
@@ -1182,6 +1220,7 @@
                     });
                 }
             } else {
+                playbackCoordinator.beforeManualPause(media);
                 media.pause();
             }
         };
@@ -1393,17 +1432,133 @@
             }
         });
 
-        const runSingleTap = (wasHidden) => {
-            if (!media.paused && wasHidden) {
-                showControls();
-                return;
+        const clamp01 = (value) => Math.min(1, Math.max(0, value));
+
+        // Return the real painted media rectangle, excluding object-fit:contain letterboxes.
+        // This is deliberately based on intrinsic media dimensions, not the phone/modal size.
+        const getVisibleMediaRect = () => {
+            const wrapperRect = wrapper.getBoundingClientRect();
+            if (!isVideo) {
+                return {
+                    left: wrapperRect.left,
+                    top: wrapperRect.top,
+                    width: wrapperRect.width,
+                    height: wrapperRect.height,
+                    right: wrapperRect.right,
+                    bottom: wrapperRect.bottom,
+                    ratio: wrapperRect.height > 0 ? wrapperRect.width / wrapperRect.height : 1
+                };
             }
-            togglePlayback();
+
+            const mediaRect = media.getBoundingClientRect();
+            const sourceWidth = Number(media.videoWidth || media.naturalWidth || 0);
+            const sourceHeight = Number(media.videoHeight || media.naturalHeight || 0);
+            if (!sourceWidth || !sourceHeight || !mediaRect.width || !mediaRect.height) {
+                return {
+                    left: mediaRect.left,
+                    top: mediaRect.top,
+                    width: mediaRect.width,
+                    height: mediaRect.height,
+                    right: mediaRect.right,
+                    bottom: mediaRect.bottom,
+                    ratio: mediaRect.height > 0 ? mediaRect.width / mediaRect.height : 1
+                };
+            }
+
+            const style = window.getComputedStyle(media);
+            const fit = style.objectFit || 'contain';
+            if (fit !== 'contain' && fit !== 'scale-down') {
+                return {
+                    left: mediaRect.left,
+                    top: mediaRect.top,
+                    width: mediaRect.width,
+                    height: mediaRect.height,
+                    right: mediaRect.right,
+                    bottom: mediaRect.bottom,
+                    ratio: sourceWidth / sourceHeight
+                };
+            }
+
+            const scale = Math.min(mediaRect.width / sourceWidth, mediaRect.height / sourceHeight);
+            const paintedWidth = sourceWidth * scale;
+            const paintedHeight = sourceHeight * scale;
+            const position = (style.objectPosition || '50% 50%').trim().split(/\s+/);
+            const positionFraction = (token, axis) => {
+                if (!token) return .5;
+                if (token === 'left' || token === 'top') return 0;
+                if (token === 'right' || token === 'bottom') return 1;
+                if (token === 'center') return .5;
+                if (token.endsWith('%')) return clamp01(parseFloat(token) / 100);
+                const numeric = parseFloat(token);
+                return Number.isFinite(numeric) ? .5 : .5;
+            };
+            const offsetX = (mediaRect.width - paintedWidth) * positionFraction(position[0], 'x');
+            const offsetY = (mediaRect.height - paintedHeight) * positionFraction(position[1] || position[0], 'y');
+            const left = mediaRect.left + offsetX;
+            const top = mediaRect.top + offsetY;
+
+            return {
+                left, top,
+                width: paintedWidth,
+                height: paintedHeight,
+                right: left + paintedWidth,
+                bottom: top + paintedHeight,
+                ratio: sourceWidth / sourceHeight
+            };
+        };
+
+        // Aspect-aware map:
+        // portrait: 25/50/25 columns and shrinking 25%→8% top/bottom strips;
+        // square: 25/50/25 columns with <10% top/bottom strips;
+        // landscape: 33/33/33 columns, with the centre intentionally inert.
+        const getTapZone = (clientX, clientY) => {
+            const rect = getVisibleMediaRect();
+            if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right
+                || clientY < rect.top || clientY > rect.bottom) return null;
+
+            const x = clamp01((clientX - rect.left) / rect.width);
+            const y = clamp01((clientY - rect.top) / rect.height);
+            const ratio = rect.ratio || 1;
+            const landscape = ratio >= 1.2;
+
+            wrapper.dataset.gestureAspect = ratio < .78 ? 'portrait' : (landscape ? 'landscape' : 'square');
+            if (landscape) {
+                if (x < 1 / 3) return 'left';
+                if (x > 2 / 3) return 'right';
+                return 'neutral';
+            }
+
+            const verticalEdge = ratio <= .7
+                ? .25
+                : Math.max(.07, .25 - ((Math.min(1, ratio) - .7) / .3) * .17);
+
+            if (y < verticalEdge || y > 1 - verticalEdge) return 'edge';
+            if (x < .25) return 'left';
+            if (x > .75) return 'right';
+            return 'center';
+        };
+
+        const runSingleTap = (tap) => {
+            if (!tap) return;
             showControls();
+
+            // Only the central play zone toggles playback. Side zones wait for a double-tap;
+            // letterbox areas and the landscape centre never steal play/pause taps.
+            if (tap.zone !== 'center') return;
+            togglePlayback();
+        };
+
+        const clearPendingTap = () => {
+            if (pendingTapTimer !== null) window.clearTimeout(pendingTapTimer);
+            pendingTapTimer = null;
+            lastTap = null;
         };
 
         wrapper.addEventListener('pointerdown', (event) => {
-            if (event.target.closest('.creativo-player-controls')) {
+            if (event.target.closest(
+                '.creativo-player-controls, .creativo-player-seek, .creativo-player-volume, ' +
+                '.post-viewer-caption, .post-viewer-actions-rail, [data-post-modal-close]'
+            )) {
                 showControls();
                 return;
             }
@@ -1420,44 +1575,49 @@
 
         wrapper.addEventListener('pointerup', (event) => {
             if (!pointerStart || event.pointerId !== pointerStart.pointerId) return;
-            if (event.target.closest('.creativo-player-controls')) {
+            if (event.target.closest(
+                '.creativo-player-controls, .creativo-player-seek, .creativo-player-volume, ' +
+                '.post-viewer-caption, .post-viewer-actions-rail, [data-post-modal-close]'
+            )) {
                 pointerStart = null;
                 return;
             }
 
             const start = pointerStart;
             pointerStart = null;
-
             const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
             if (moved > 18) return;
+
+            const zone = getTapZone(event.clientX, event.clientY);
+            if (!zone) return; // Letterbox/empty space is not part of the media hit map.
 
             event.preventDefault();
             event.stopPropagation();
 
-            const bounds = wrapper.getBoundingClientRect();
-            const zone = event.clientX < bounds.left + bounds.width / 2 ? 'left' : 'right';
             const now = Date.now();
+            const tap = { time: now, zone, wasHidden: start.wasHidden };
 
             if (lastTap && now - lastTap.time <= DOUBLE_TAP_MS && lastTap.zone === zone) {
-                if (pendingTapTimer !== null) window.clearTimeout(pendingTapTimer);
-                pendingTapTimer = null;
-                lastTap = null;
-                jump(zone === 'left' ? -10 : 10);
+                clearPendingTap();
+                if (zone === 'left') jump(-10);
+                else if (zone === 'right') jump(10);
+                else if (zone === 'center') runSingleTap(tap);
+                else showControls();
                 return;
             }
 
-            if (pendingTapTimer !== null) {
-                window.clearTimeout(pendingTapTimer);
-                pendingTapTimer = null;
-                if (lastTap) runSingleTap(lastTap.wasHidden);
+            if (lastTap) {
+                const previous = lastTap;
+                clearPendingTap();
+                runSingleTap(previous);
             }
 
-            lastTap = { time: now, zone, wasHidden: start.wasHidden };
+            lastTap = tap;
             pendingTapTimer = window.setTimeout(() => {
                 pendingTapTimer = null;
-                const tap = lastTap;
+                const pending = lastTap;
                 lastTap = null;
-                if (tap) runSingleTap(tap.wasHidden);
+                if (pending) runSingleTap(pending);
             }, DOUBLE_TAP_MS + 20);
         });
 
@@ -1509,13 +1669,230 @@
             updatePlaybackState();
         });
         media.addEventListener('pause', updatePlaybackState);
-        media.addEventListener('ended', updatePlaybackState);
+        media.addEventListener('ended', () => {
+            media.dataset.creativoAutoFinished = '1';
+            updatePlaybackState();
+            playbackCoordinator.schedule();
+        });
         media.addEventListener('volumechange', updateMuteState);
 
         updateTime();
         updatePlaybackState();
         updateMuteState();
+        playbackCoordinator.register(media, wrapper);
     };
+
+
+    const playbackCoordinator = window.creativoMediaPlaybackCoordinator || (() => {
+        const entries = new Map();
+        let activeMedia = null;
+        let refreshFrame = 0;
+        let playToken = 0;
+
+        const modalElement = () => document.getElementById('postViewerModal');
+        const modalIsOpen = () => {
+            const modal = modalElement();
+            return Boolean(modal?.classList.contains('open'));
+        };
+        const editIsOpen = () => Boolean(document.getElementById('creativoPortfolioEditModal'));
+
+        const visibleRatio = (element) => {
+            const rect = element.getBoundingClientRect();
+            if (!rect.width || !rect.height) return 0;
+            const left = Math.max(0, rect.left);
+            const top = Math.max(0, rect.top);
+            const right = Math.min(window.innerWidth, rect.right);
+            const bottom = Math.min(window.innerHeight, rect.bottom);
+            const width = Math.max(0, right - left);
+            const height = Math.max(0, bottom - top);
+            return Math.min(1, (width * height) / (rect.width * rect.height));
+        };
+
+        const pauseEntry = (entry) => {
+            if (!entry?.media) return;
+            if (!entry.media.paused) entry.media.pause();
+        };
+
+        const pauseOthers = (media) => {
+            entries.forEach((entry) => {
+                if (entry.media !== media) pauseEntry(entry);
+            });
+        };
+
+        const chooseEntry = () => {
+            if (document.visibilityState !== 'visible' || editIsOpen()) return null;
+
+            const all = Array.from(entries.values()).filter((entry) => {
+                if (!entry.wrapper.isConnected || !entry.media.isConnected) {
+                    intersectionObserver?.unobserve(entry.wrapper);
+                    entries.delete(entry.media);
+                    return false;
+                }
+                entry.ratio = visibleRatio(entry.wrapper);
+                if (entry.ratio < 0.12) {
+                    delete entry.media.dataset.creativoManualPaused;
+                    delete entry.media.dataset.creativoAutoFinished;
+                }
+                return true;
+            });
+
+            if (modalIsOpen()) {
+                if (modalElement()?.querySelector(
+                    '.post-detail-layout.is-post-transitioning, .post-detail-layout.is-post-dragging, .post-detail-layout.is-post-settling'
+                )) return null;
+                const activeCard = modalElement()?.querySelector('.post-detail-media-card.is-active');
+                const candidates = all.filter((entry) => {
+                    if (!entry.media.closest('#postViewerModal')) return false;
+                    if (activeCard && !activeCard.contains(entry.media)) return false;
+                    return entry.ratio > 0.08;
+                });
+                candidates.sort((a, b) => b.ratio - a.ratio);
+                return candidates[0] || null;
+            }
+
+            const candidates = all.filter((entry) => {
+                if (entry.media.closest('#postViewerModal')) return false;
+                if (!entry.media.closest('.social-post')) return false;
+                return entry.ratio >= 0.52;
+            });
+
+            candidates.sort((a, b) => {
+                if (Math.abs(b.ratio - a.ratio) > 0.04) return b.ratio - a.ratio;
+                const aRect = a.wrapper.getBoundingClientRect();
+                const bRect = b.wrapper.getBoundingClientRect();
+                const center = window.innerHeight * 0.48;
+                return Math.abs((aRect.top + aRect.bottom) / 2 - center)
+                    - Math.abs((bRect.top + bRect.bottom) / 2 - center);
+            });
+            return candidates[0] || null;
+        };
+
+        const attemptPlay = async (entry) => {
+            if (!entry || entry.media.dataset.creativoManualPaused === '1'
+                || entry.media.dataset.creativoAutoFinished === '1') {
+                activeMedia = null;
+                return;
+            }
+
+            const media = entry.media;
+            const token = ++playToken;
+            activeMedia = media;
+            pauseOthers(media);
+
+            try {
+                await media.play();
+            } catch (firstError) {
+                if (token !== playToken || activeMedia !== media) return;
+
+                // Browsers commonly block audible autoplay. Retry silently for both video and audio;
+                // the existing speaker/volume controls let the viewer enable sound explicitly.
+                if (!media.muted) {
+                    media.muted = true;
+                    try {
+                        await media.play();
+                    } catch (secondError) {
+                        if (token === playToken && activeMedia === media) activeMedia = null;
+                    }
+                } else if (token === playToken && activeMedia === media) {
+                    activeMedia = null;
+                }
+            }
+
+            if (token !== playToken || activeMedia !== media) {
+                media.pause();
+            }
+        };
+
+        const refresh = () => {
+            if (refreshFrame) return;
+            refreshFrame = window.requestAnimationFrame(() => {
+                refreshFrame = 0;
+                const selected = chooseEntry();
+
+                if (!selected || selected.media.dataset.creativoManualPaused === '1'
+                    || selected.media.dataset.creativoAutoFinished === '1') {
+                    ++playToken;
+                    activeMedia = null;
+                    entries.forEach(pauseEntry);
+                    return;
+                }
+
+                if (activeMedia === selected.media && !selected.media.paused) {
+                    pauseOthers(selected.media);
+                    return;
+                }
+
+                attemptPlay(selected);
+            });
+        };
+
+        const schedule = () => refresh();
+
+        let intersectionObserver = null;
+        if ('IntersectionObserver' in window) {
+            intersectionObserver = new IntersectionObserver((observations) => {
+                observations.forEach((observation) => {
+                    const entry = Array.from(entries.values()).find(item => item.wrapper === observation.target);
+                    if (!entry) return;
+                    entry.ratio = observation.intersectionRatio;
+                    if (entry.ratio < 0.12) {
+                        delete entry.media.dataset.creativoManualPaused;
+                        delete entry.media.dataset.creativoAutoFinished;
+                    }
+                });
+                schedule();
+            }, { threshold: [0, 0.12, 0.28, 0.45, 0.52, 0.68, 0.85, 1] });
+        }
+
+        const api = {
+            register(media, wrapper) {
+                if (!media || !wrapper || entries.has(media)) return;
+                entries.set(media, { media, wrapper, ratio: visibleRatio(wrapper) });
+                intersectionObserver?.observe(wrapper);
+                schedule();
+            },
+            beforeManualPlay(media) {
+                delete media.dataset.creativoManualPaused;
+                delete media.dataset.creativoAutoFinished;
+                ++playToken;
+                activeMedia = media;
+                pauseOthers(media);
+            },
+            beforeManualPause(media) {
+                media.dataset.creativoManualPaused = '1';
+                if (activeMedia === media) activeMedia = null;
+            },
+            schedule,
+            pauseAll() {
+                ++playToken;
+                activeMedia = null;
+                entries.forEach(pauseEntry);
+            }
+        };
+
+        window.addEventListener('scroll', schedule, { passive: true, capture: true });
+        window.addEventListener('resize', schedule, { passive: true });
+        document.addEventListener('visibilitychange', schedule);
+
+        const observeModal = () => {
+            const modal = modalElement();
+            if (modal && !modal.dataset.playbackObserverReady) {
+                modal.dataset.playbackObserverReady = '1';
+                new MutationObserver(schedule).observe(modal, {
+                    attributes: true,
+                    attributeFilter: ['class']
+                });
+            }
+        };
+        observeModal();
+        new MutationObserver(() => {
+            observeModal();
+            schedule();
+        }).observe(document.body, { childList: true, subtree: true });
+
+        return api;
+    })();
+    window.creativoMediaPlaybackCoordinator = playbackCoordinator;
 
     const belongsToPostSurface = (media) => Boolean(
         media.closest('.social-post-media, .social-post-audio, #postViewerModalContent')
@@ -1582,6 +1959,7 @@
     let savedBodyOverflow = '';
     let previousFocus = null;
     let activeRequest = null;
+    let activePostDrag = null;
     let contextEntries = [];
     let contextIndex = -1;
 
@@ -1606,6 +1984,16 @@
     const closeModal = () => {
         if (!modal.classList.contains('open')) return;
         if (activeRequest) activeRequest.abort();
+        activeRequest = null;
+        if (activePostDrag) {
+            activePostDrag.cancelled = true;
+            activePostDrag.incomingLayout?.remove();
+            activePostDrag.currentLayout?.classList.remove('is-post-dragging', 'is-post-settling');
+            ['position', 'inset', 'width', 'height', 'transform', 'transition', 'z-index'].forEach((property) => {
+                activePostDrag.currentLayout?.style.removeProperty(property);
+            });
+            activePostDrag = null;
+        }
         content.querySelectorAll('video, audio').forEach((media) => media.pause?.());
         closeImageViewer();
         modal.classList.remove('open');
@@ -1789,6 +2177,7 @@
 
         syncPostContextNavigation();
         fitDialogToMedia();
+        window.creativoMediaPlaybackCoordinator?.schedule();
         return { layout, viewport, mediaCard };
     };
 
@@ -1827,7 +2216,12 @@
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const sign = direction > 0 ? 1 : -1;
 
-        currentCard.querySelectorAll('video, audio').forEach((media) => media.pause?.());
+        currentLayout.classList.add('is-post-transitioning');
+        window.creativoMediaPlaybackCoordinator?.pauseAll();
+        currentCard.querySelectorAll('video, audio').forEach((media) => {
+            media.dataset.creativoManualPaused = '1';
+            media.pause?.();
+        });
 
         incomingCard.classList.add('is-entering');
         incomingCard.style.position = 'absolute';
@@ -1870,6 +2264,7 @@
             currentCard.remove();
             incomingCard.classList.remove('is-entering');
             incomingCard.classList.add('is-active');
+            currentLayout.classList.remove('is-post-transitioning');
             incomingCard.style.removeProperty('position');
             incomingCard.style.removeProperty('inset');
             incomingCard.style.removeProperty('width');
@@ -1882,6 +2277,7 @@
             syncPostContextNavigation();
             fitDialogToMedia();
             content.scrollTop = 0;
+            window.creativoMediaPlaybackCoordinator?.schedule();
         };
 
         if (reducedMotion) {
@@ -1903,6 +2299,64 @@
         await waitForMediaSlide(incomingCard, false);
         await finishTransition();
         return true;
+    };
+
+
+    const contextMarkupCache = new Map();
+    const contextMarkupPending = new Map();
+
+    const contextMarkupKey = (entry) => `${entry?.id || ''}::${entry?.modalUrl || ''}`;
+
+    const fetchContextMarkup = (entry, signal = null) => {
+        if (!entry?.modalUrl) return Promise.reject(new Error('Postingan tidak tersedia.'));
+        const key = contextMarkupKey(entry);
+
+        if (contextMarkupCache.has(key)) {
+            return Promise.resolve(contextMarkupCache.get(key));
+        }
+        if (contextMarkupPending.has(key)) {
+            return contextMarkupPending.get(key);
+        }
+
+        const requestOptions = {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+                'Accept': 'text/html',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        };
+        if (signal) requestOptions.signal = signal;
+
+        const request = fetch(entry.modalUrl, requestOptions)
+            .then((response) => {
+                if (!response.ok) throw new Error('Postingan tidak dapat dibuka.');
+                return response.text();
+            })
+            .then((html) => {
+                contextMarkupCache.set(key, html);
+                while (contextMarkupCache.size > 8) {
+                    const oldestKey = contextMarkupCache.keys().next().value;
+                    if (oldestKey === key) break;
+                    contextMarkupCache.delete(oldestKey);
+                }
+                return html;
+            })
+            .finally(() => {
+                contextMarkupPending.delete(key);
+            });
+
+        contextMarkupPending.set(key, request);
+        return request;
+    };
+
+    const prefetchContextNeighbors = () => {
+        if (contextIndex < 0) return;
+        [-1, 1].forEach((offset) => {
+            const entry = contextEntries[contextIndex + offset];
+            if (!entry) return;
+            fetchContextMarkup(entry).catch(() => {});
+        });
     };
 
     const loadContextEntry = async (entry, fallbackToPage = false, direction = 0) => {
@@ -1928,18 +2382,7 @@
         }
 
         try {
-            const response = await fetch(entry.modalUrl, {
-                method: 'GET',
-                credentials: 'same-origin',
-                signal: request.signal,
-                headers: {
-                    'Accept': 'text/html',
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            });
-            if (!response.ok) throw new Error('Postingan tidak dapat dibuka.');
-
-            const html = await response.text();
+            const html = await fetchContextMarkup(entry, request.signal);
             if (activeRequest !== request) return false;
 
             const template = document.createElement('template');
@@ -2002,7 +2445,8 @@
             contextIndex = 0;
         }
 
-        await loadContextEntry(contextEntries[contextIndex], true);
+        const loaded = await loadContextEntry(contextEntries[contextIndex], true);
+        if (loaded) prefetchContextNeighbors();
     };
 
     const navigatePostContext = async (direction) => {
@@ -2015,6 +2459,7 @@
         if (loaded) {
             contextIndex = nextIndex;
             syncPostContextNavigation();
+            prefetchContextNeighbors();
             return true;
         }
 
@@ -2022,22 +2467,296 @@
         return false;
     };
 
+
     let postScrollLocked = false;
-    let mediaTouchStart = null;
 
-    const scrollToPostByGesture = async (direction) => {
-        if (postScrollLocked || !modal.classList.contains('open')) return;
-        if (contextIndex < 0 || contextIndex + direction < 0 || contextIndex + direction >= contextEntries.length) return;
+    const isMobilePostViewer = () => window.matchMedia(
+        '(max-width:850px), (pointer:coarse) and (max-height:600px)'
+    ).matches;
 
-        postScrollLocked = true;
-        try {
-            await navigatePostContext(direction);
-        } finally {
-            window.setTimeout(() => {
-                postScrollLocked = false;
-            }, 520);
+    const cleanPostLayoutPosition = (layout) => {
+        if (!layout) return;
+        ['position', 'inset', 'width', 'height', 'transform', 'transition', 'z-index', 'opacity'].forEach((property) => {
+            layout.style.removeProperty(property);
+        });
+        layout.classList.remove('is-post-dragging', 'is-post-settling', 'is-post-drag-neighbor');
+    };
+
+    const getNeighborLayout = async (state, direction, requestId) => {
+        const nextIndex = contextIndex + direction;
+        if (nextIndex < 0 || nextIndex >= contextEntries.length) return null;
+
+        const entry = contextEntries[nextIndex];
+        const html = await fetchContextMarkup(entry);
+        if (activePostDrag !== state || state.cancelled || state.direction !== direction || state.neighborRequestId !== requestId) return null;
+
+        const template = document.createElement('template');
+        template.innerHTML = html.trim();
+        const incomingLayout = template.content.querySelector('[data-post-detail-layout]');
+        const incomingImageViewer = template.content.querySelector('.post-image-viewer');
+        if (!incomingLayout) throw new Error('Struktur postingan berikutnya tidak ditemukan.');
+
+        ensureMediaViewport(incomingLayout);
+        const incomingCard = activeMediaCard(incomingLayout);
+        if (incomingCard) {
+            incomingCard.classList.add('is-active');
+            ensurePostContextNavigation(incomingCard);
+        }
+
+        incomingLayout.classList.add('is-post-drag-neighbor');
+        incomingLayout.style.position = 'absolute';
+        incomingLayout.style.inset = '0';
+        incomingLayout.style.width = '100%';
+        incomingLayout.style.height = '100%';
+        incomingLayout.style.zIndex = '2';
+        incomingLayout.style.transition = 'none';
+        const height = state.height || content.clientHeight || window.innerHeight;
+        incomingLayout.style.transform = `translate3d(0,${direction * height + state.deltaY}px,0)`;
+
+        state.nextIndex = nextIndex;
+        state.incomingLayout = incomingLayout;
+        state.incomingImageViewer = incomingImageViewer;
+        content.appendChild(incomingLayout);
+        window.creativoPostViewerMobileApply?.();
+
+        return incomingLayout;
+    };
+
+    const ensureDragNeighbor = (state, direction) => {
+        if (contextIndex + direction < 0 || contextIndex + direction >= contextEntries.length) {
+            state.neighborRequestId = (state.neighborRequestId || 0) + 1;
+            state.direction = direction;
+            state.nextIndex = -1;
+            state.incomingLayout?.remove();
+            state.incomingLayout = null;
+            state.incomingImageViewer = null;
+            state.incomingPromise = null;
+            return Promise.resolve(null);
+        }
+
+        if (state.direction === direction && state.incomingLayout?.isConnected) {
+            return Promise.resolve(state.incomingLayout);
+        }
+        if (state.direction === direction && state.incomingPromise) {
+            return state.incomingPromise;
+        }
+
+        state.incomingLayout?.remove();
+        state.incomingLayout = null;
+        state.incomingImageViewer = null;
+        state.direction = direction;
+        state.nextIndex = contextIndex + direction;
+        state.neighborRequestId = (state.neighborRequestId || 0) + 1;
+        const requestId = state.neighborRequestId;
+        state.incomingPromise = getNeighborLayout(state, direction, requestId)
+            .catch((error) => {
+                state.loadError = error;
+                return null;
+            });
+        return state.incomingPromise;
+    };
+
+    const updatePostDragPosition = (state) => {
+        if (!state?.currentLayout?.isConnected) return;
+        const height = state.height || content.clientHeight || window.innerHeight;
+        const direction = state.direction;
+        const hasNeighbor = direction && state.nextIndex >= 0
+            && state.nextIndex < contextEntries.length;
+
+        let currentOffset = state.deltaY;
+        if (!hasNeighbor) currentOffset *= .22;
+
+        state.currentLayout.style.transform = `translate3d(0,${currentOffset}px,0)`;
+        if (state.incomingLayout?.isConnected && hasNeighbor) {
+            state.incomingLayout.style.transform = `translate3d(0,${direction * height + state.deltaY}px,0)`;
         }
     };
+
+    const waitForPostDragTransition = (duration = 250) => new Promise((resolve) => {
+        window.setTimeout(resolve, duration);
+    });
+
+    const settlePostDrag = async (state, commit) => {
+        if (!state || activePostDrag !== state) return;
+        state.finishing = true;
+
+        if (commit && state.direction && state.nextIndex >= 0) {
+            let incomingLayout = state.incomingLayout;
+            if (!incomingLayout?.isConnected && state.incomingPromise) {
+                incomingLayout = await state.incomingPromise;
+            }
+            if (activePostDrag !== state || state.cancelled || !incomingLayout?.isConnected) {
+                commit = false;
+            }
+        } else {
+            commit = false;
+        }
+
+        const currentLayout = state.currentLayout;
+        const incomingLayout = state.incomingLayout;
+        const direction = state.direction;
+        const height = state.height || content.clientHeight || window.innerHeight;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const duration = reducedMotion ? 0 : 245;
+
+        currentLayout?.classList.remove('is-post-dragging');
+        currentLayout?.classList.add('is-post-settling');
+        if (incomingLayout?.isConnected) incomingLayout.classList.add('is-post-settling');
+
+        if (commit && incomingLayout?.isConnected) {
+            currentLayout.style.transform = `translate3d(0,${-direction * height}px,0)`;
+            incomingLayout.style.transform = 'translate3d(0,0,0)';
+        } else {
+            currentLayout.style.transform = 'translate3d(0,0,0)';
+            if (incomingLayout?.isConnected) {
+                incomingLayout.style.transform = `translate3d(0,${direction * height}px,0)`;
+            }
+        }
+
+        if (duration) await waitForPostDragTransition(duration);
+
+        if (activePostDrag !== state) return;
+
+        if (commit && incomingLayout?.isConnected) {
+            const oldImageViewer = content.querySelector('.post-image-viewer');
+            oldImageViewer?.remove();
+            if (state.incomingImageViewer) content.appendChild(state.incomingImageViewer);
+
+            currentLayout?.remove();
+            cleanPostLayoutPosition(incomingLayout);
+            incomingLayout.classList.add('is-active-post');
+            incomingLayout.querySelector('.post-detail-media-card')?.classList.add('is-active');
+            contextIndex = state.nextIndex;
+            content.classList.remove('is-loading-next-post');
+            syncPostContextNavigation();
+            setupImageZoom();
+            fitDialogToMedia();
+            window.creativoPostViewerMobileApply?.();
+            prefetchContextNeighbors();
+        } else {
+            incomingLayout?.remove();
+            cleanPostLayoutPosition(currentLayout);
+            if (state.loadError) {
+                setFeedback('Postingan berikutnya belum dapat dimuat. Coba lagi.');
+            }
+        }
+
+        cleanPostLayoutPosition(currentLayout);
+        if (commit && incomingLayout?.isConnected) cleanPostLayoutPosition(incomingLayout);
+        activePostDrag = null;
+        window.creativoMediaPlaybackCoordinator?.schedule();
+    };
+
+    const beginPostDrag = (event) => {
+        if (!isMobilePostViewer() || !modal.classList.contains('open')) return;
+        if (!event.isPrimary || (event.pointerType !== 'touch' && event.pointerType !== 'pen')) return;
+        if (activePostDrag || contextIndex < 0 || contextEntries.length < 2) return;
+        if (event.target.closest(
+            '.post-detail-info, .post-viewer-mobile-rail, .post-viewer-close, .post-viewer-context-nav, ' +
+            '.creativo-player-controls, .creativo-player-seek, .creativo-player-volume, ' +
+            '.post-image-viewer, .post-viewer-fullscreen-controls, button, a, input, textarea, select, [contenteditable="true"]'
+        )) return;
+
+        const mediaViewport = event.target.closest('.post-viewer-media-viewport');
+        const currentLayout = event.target.closest('[data-post-detail-layout]');
+        if (!mediaViewport || !currentLayout || currentLayout.classList.contains('is-landscape-fullscreen')) return;
+
+        activePostDrag = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            lastY: event.clientY,
+            lastTime: performance.now(),
+            deltaY: 0,
+            direction: 0,
+            nextIndex: -1,
+            height: content.clientHeight || window.innerHeight,
+            currentLayout,
+            incomingLayout: null,
+            incomingImageViewer: null,
+            incomingPromise: null,
+            neighborRequestId: 0,
+            axisLocked: false,
+            finishing: false,
+            cancelled: false,
+            loadError: null
+        };
+    };
+
+    const movePostDrag = (event) => {
+        const state = activePostDrag;
+        if (!state || state.pointerId !== event.pointerId || state.finishing) return;
+
+        const deltaX = event.clientX - state.startX;
+        const deltaY = event.clientY - state.startY;
+        const absX = Math.abs(deltaX);
+        const absY = Math.abs(deltaY);
+
+        if (!state.axisLocked) {
+            if (absX < 9 && absY < 9) return;
+            if (absX > absY * 1.12) {
+                state.cancelled = true;
+                activePostDrag = null;
+                return;
+            }
+            if (absY <= absX * 1.12) return;
+
+            state.axisLocked = true;
+            state.currentLayout.classList.add('is-post-dragging');
+            window.creativoMediaPlaybackCoordinator?.pauseAll();
+            if (event.cancelable) event.preventDefault();
+        }
+
+        if (!state.axisLocked) return;
+        if (event.cancelable) event.preventDefault();
+
+        state.deltaY = deltaY;
+        state.lastY = event.clientY;
+        state.lastTime = performance.now();
+        const direction = deltaY < 0 ? 1 : -1;
+
+        if (state.direction !== direction || (!state.incomingLayout && !state.incomingPromise)) {
+            ensureDragNeighbor(state, direction);
+        }
+
+        updatePostDragPosition(state);
+    };
+
+    const endPostDrag = async (event) => {
+        const state = activePostDrag;
+        if (!state || state.pointerId !== event.pointerId) return;
+
+        if (event.type === 'pointercancel') {
+            await settlePostDrag(state, false);
+            return;
+        }
+
+        if (state.cancelled || !state.axisLocked) {
+            activePostDrag = null;
+            return;
+        }
+
+        if (event.cancelable) event.preventDefault();
+        const now = performance.now();
+        const elapsed = Math.max(1, now - state.lastTime);
+        const velocity = (event.clientY - state.lastY) / elapsed;
+        const distance = Math.abs(state.deltaY);
+        const minimumDistance = Math.max(62, Math.min(118, state.height * .15));
+        const fastSwipe = Math.abs(velocity) > .52 && distance > 46;
+        const direction = state.deltaY < 0 ? 1 : -1;
+        const hasNeighbor = contextIndex + direction >= 0 && contextIndex + direction < contextEntries.length;
+        const commit = hasNeighbor && (distance >= minimumDistance || fastSwipe);
+
+        if (commit && state.direction !== direction) {
+            await ensureDragNeighbor(state, direction);
+        }
+        await settlePostDrag(state, commit);
+    };
+
+    content.addEventListener('pointerdown', beginPostDrag, { capture: true, passive: true });
+    content.addEventListener('pointermove', movePostDrag, { capture: true, passive: false });
+    content.addEventListener('pointerup', endPostDrag, { capture: true, passive: false });
+    content.addEventListener('pointercancel', endPostDrag, { capture: true, passive: false });
 
     content.addEventListener('wheel', (event) => {
         if (!modal.classList.contains('open')) return;
@@ -2058,58 +2777,14 @@
         event.preventDefault();
         if (postScrollLocked) return;
 
-        scrollToPostByGesture(event.deltaY > 0 ? 1 : -1);
+        const direction = event.deltaY > 0 ? 1 : -1;
+        if (contextIndex < 0 || contextIndex + direction < 0 || contextIndex + direction >= contextEntries.length) return;
+
+        postScrollLocked = true;
+        navigatePostContext(direction).finally(() => {
+            window.setTimeout(() => { postScrollLocked = false; }, 520);
+        });
     }, { passive: false });
-
-    content.addEventListener('touchstart', (event) => {
-        if (!modal.classList.contains('open') || event.touches.length !== 1) {
-            mediaTouchStart = null;
-            return;
-        }
-
-        if (!event.target.closest('.post-detail-media-card')) {
-            mediaTouchStart = null;
-            return;
-        }
-
-        if (event.target.closest('input, textarea, select, a, button, .creativo-player-controls, .creativo-player-seek, [contenteditable="true"]')) {
-            mediaTouchStart = null;
-            return;
-        }
-
-        mediaTouchStart = {
-            x: event.touches[0].clientX,
-            y: event.touches[0].clientY
-        };
-    }, { passive: true, capture: true });
-
-    content.addEventListener('touchmove', (event) => {
-        if (!mediaTouchStart || event.touches.length !== 1) return;
-
-        const touch = event.touches[0];
-        const deltaY = mediaTouchStart.y - touch.clientY;
-        const deltaX = mediaTouchStart.x - touch.clientX;
-
-        if (Math.abs(deltaY) > 18 && Math.abs(deltaY) > Math.abs(deltaX)) {
-            event.preventDefault();
-        }
-    }, { passive: false });
-
-    content.addEventListener('touchend', (event) => {
-        if (!mediaTouchStart || !event.changedTouches.length) return;
-
-        const end = event.changedTouches[0];
-        const deltaY = mediaTouchStart.y - end.clientY;
-        const deltaX = mediaTouchStart.x - end.clientX;
-        mediaTouchStart = null;
-
-        if (Math.abs(deltaY) < 68 || Math.abs(deltaY) < Math.abs(deltaX) * 1.2) return;
-        scrollToPostByGesture(deltaY > 0 ? 1 : -1);
-    }, { passive: true });
-
-    content.addEventListener('touchcancel', () => {
-        mediaTouchStart = null;
-    }, { passive: true });
 
     const postRequest = async (button, url, method = 'POST') => {
         const response = await fetch(url, {
@@ -2381,8 +3056,8 @@
         const styleSelect = overlay.querySelector('[data-edit-music-style]');
         const textInput = overlay.querySelector('[data-edit-music-text]');
         const preview = overlay.querySelector('[data-edit-music-preview]');
-        const previewImage = overlay.querySelector('[data-edit-music-preview-image]');
-        if (!fileInput || !preview || !previewImage) return;
+        const previewCanvas = overlay.querySelector('[data-edit-music-preview-canvas]');
+        if (!fileInput || !preview || !previewCanvas) return;
 
         const canvas = document.createElement('canvas');
         canvas.width = 900;
@@ -2463,17 +3138,197 @@
         if (currentLine) lines.push(currentLine);
         lines.slice(0, 2).forEach((line, index) => ctx.fillText(line, 450, 700 + index * 52));
 
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-        if (!blob) throw new Error('Thumbnail tidak dapat dibuat.');
+        const blob = await new Promise((resolve, reject) => {
+            canvas.toBlob((result) => result ? resolve(result) : reject(new Error('Thumbnail tidak dapat dibuat.')), 'image/png');
+        });
         const file = new File([blob], 'creativo-music-cover.png', { type: 'image/png' });
         const transfer = new DataTransfer();
         transfer.items.add(file);
         fileInput.files = transfer.files;
 
-        if (previewImage.dataset.objectUrl) URL.revokeObjectURL(previewImage.dataset.objectUrl);
-        previewImage.dataset.objectUrl = URL.createObjectURL(blob);
-        previewImage.src = previewImage.dataset.objectUrl;
+        // Render the preview directly into a canvas. This avoids broken image previews
+        // caused by CSP/data-URL/object-URL handling in dynamically inserted edit overlays.
+        previewCanvas.width = 900;
+        previewCanvas.height = 900;
+        const previewContext = previewCanvas.getContext('2d');
+        if (!previewContext) throw new Error('Pratinjau thumbnail tidak dapat ditampilkan.');
+        previewContext.clearRect(0, 0, 900, 900);
+        previewContext.drawImage(canvas, 0, 0, 900, 900);
+        previewCanvas.setAttribute('aria-label', 'Pratinjau cover musik');
         preview.hidden = false;
+    };
+
+
+    const createPortfolioThumbnailCropper = (overlay, fileInput, ratio, aspectInput) => {
+        const cropper = overlay.querySelector('[data-edit-cropper]');
+        const stage = cropper?.querySelector('[data-edit-crop-stage]');
+        const image = cropper?.querySelector('[data-edit-crop-image]');
+        const zoomInput = cropper?.querySelector('[data-edit-crop-zoom]');
+        const ratioLabel = cropper?.querySelector('[data-edit-crop-ratio]');
+        const confirmButton = cropper?.querySelector('[data-edit-crop-confirm]');
+        const cancelButton = cropper?.querySelector('[data-edit-crop-cancel]');
+        if (!cropper || !stage || !image || !zoomInput || !confirmButton || !cancelButton) return;
+
+        let imageUrl = null;
+        let sourceImage = null;
+        let cropRatio = Number(ratio) || 1;
+        let zoom = 1;
+        let left = 0;
+        let top = 0;
+        let scale = 1;
+        let displayWidth = 0;
+        let displayHeight = 0;
+        let drag = null;
+
+        const close = (clearFile = false) => {
+            cropper.hidden = true;
+            stage.style.width = '';
+            stage.style.height = '';
+            if (imageUrl) URL.revokeObjectURL(imageUrl);
+            imageUrl = null;
+            sourceImage = null;
+            drag = null;
+            if (clearFile) fileInput.value = '';
+        };
+
+        const render = () => {
+            if (!sourceImage) return;
+            const bounds = stage.getBoundingClientRect();
+            const width = Math.max(1, bounds.width);
+            const height = Math.max(1, bounds.height);
+            const baseScale = Math.max(width / sourceImage.naturalWidth, height / sourceImage.naturalHeight);
+            scale = baseScale * zoom;
+            displayWidth = sourceImage.naturalWidth * scale;
+            displayHeight = sourceImage.naturalHeight * scale;
+
+            const minLeft = width - displayWidth;
+            const minTop = height - displayHeight;
+            left = Math.min(0, Math.max(minLeft, left));
+            top = Math.min(0, Math.max(minTop, top));
+
+            image.style.width = `${displayWidth}px`;
+            image.style.height = `${displayHeight}px`;
+            image.style.left = `${left}px`;
+            image.style.top = `${top}px`;
+        };
+
+        const open = (file) => {
+            if (!file || !file.type.startsWith('image/')) {
+                fileInput.value = '';
+                return;
+            }
+            cropRatio = Math.max(.1, Math.min(10, Number(ratio) || 1));
+            const maxWidth = Math.min(520, cropper.parentElement?.clientWidth || 520);
+            const maxHeight = Math.min(340, Math.max(210, window.innerHeight * .38));
+            let stageWidth;
+            let stageHeight;
+            if (cropRatio >= 1) {
+                stageWidth = Math.min(maxWidth, maxHeight * cropRatio);
+                stageHeight = stageWidth / cropRatio;
+            } else {
+                stageHeight = Math.min(maxHeight, maxWidth / cropRatio);
+                stageWidth = stageHeight * cropRatio;
+            }
+            stage.style.width = `${Math.max(150, stageWidth)}px`;
+            stage.style.height = `${Math.max(150, stageHeight)}px`;
+
+            if (imageUrl) URL.revokeObjectURL(imageUrl);
+            imageUrl = URL.createObjectURL(file);
+            const loaded = new Image();
+            cropper.hidden = false;
+            loaded.onload = () => {
+                sourceImage = loaded;
+                image.src = imageUrl;
+                zoom = 1;
+                zoomInput.value = '1';
+                zoomInput.dataset.previousZoom = '1';
+                const bounds = stage.getBoundingClientRect();
+                const baseScale = Math.max(bounds.width / loaded.naturalWidth, bounds.height / loaded.naturalHeight);
+                displayWidth = loaded.naturalWidth * baseScale;
+                displayHeight = loaded.naturalHeight * baseScale;
+                left = (bounds.width - displayWidth) / 2;
+                top = (bounds.height - displayHeight) / 2;
+                if (ratioLabel) ratioLabel.textContent = `Rasio ${cropRatio.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')}:1`;
+                render();
+            };
+            loaded.onerror = () => {
+                close(true);
+                showPortfolioEditToast('Gambar thumbnail tidak dapat dibuka.', 'error');
+            };
+            loaded.src = imageUrl;
+        };
+
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files?.[0];
+            if (!file) return;
+            open(file);
+        });
+
+        zoomInput.addEventListener('input', () => {
+            if (!sourceImage) return;
+            const oldCenterX = -left + stage.clientWidth / 2;
+            const oldCenterY = -top + stage.clientHeight / 2;
+            zoom = Math.max(1, Math.min(3, Number(zoomInput.value) || 1));
+            const baseScale = Math.max(stage.clientWidth / sourceImage.naturalWidth, stage.clientHeight / sourceImage.naturalHeight);
+            scale = baseScale * zoom;
+            displayWidth = sourceImage.naturalWidth * scale;
+            displayHeight = sourceImage.naturalHeight * scale;
+            left = stage.clientWidth / 2 - oldCenterX * (scale / (baseScale * (Number(zoomInput.dataset.previousZoom) || 1)));
+            top = stage.clientHeight / 2 - oldCenterY * (scale / (baseScale * (Number(zoomInput.dataset.previousZoom) || 1)));
+            zoomInput.dataset.previousZoom = String(zoom);
+            render();
+        });
+
+        stage.addEventListener('pointerdown', (event) => {
+            if (!sourceImage) return;
+            drag = { x:event.clientX, y:event.clientY, left, top, pointerId:event.pointerId };
+            stage.setPointerCapture?.(event.pointerId);
+        });
+        stage.addEventListener('pointermove', (event) => {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+            left = drag.left + event.clientX - drag.x;
+            top = drag.top + event.clientY - drag.y;
+            render();
+        });
+        ['pointerup','pointercancel','lostpointercapture'].forEach((type) => {
+            stage.addEventListener(type, () => { drag = null; });
+        });
+
+        cancelButton.addEventListener('click', () => close(true));
+        confirmButton.addEventListener('click', async () => {
+            if (!sourceImage) return;
+            const width = stage.clientWidth;
+            const height = stage.clientHeight;
+            const sourceX = Math.max(0, -left) / scale;
+            const sourceY = Math.max(0, -top) / scale;
+            const sourceWidth = width / scale;
+            const sourceHeight = height / scale;
+
+            const longestEdge = 1600;
+            const outputWidth = cropRatio >= 1 ? longestEdge : Math.round(longestEdge * cropRatio);
+            const outputHeight = cropRatio >= 1 ? Math.round(longestEdge / cropRatio) : longestEdge;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, outputWidth);
+            canvas.height = Math.max(1, outputHeight);
+            const context = canvas.getContext('2d');
+            if (!context) {
+                showPortfolioEditToast('Crop tidak dapat diproses.', 'error');
+                return;
+            }
+            context.drawImage(sourceImage, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', .92));
+            if (!blob) {
+                showPortfolioEditToast('Hasil crop tidak dapat dibuat.', 'error');
+                return;
+            }
+            const file = new File([blob], cropRatio === 1 ? 'creativo-music-thumbnail.webp' : 'creativo-video-thumbnail.webp', { type:'image/webp' });
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            fileInput.files = transfer.files;
+            if (aspectInput) aspectInput.value = String(cropRatio);
+            close(false);
+            showPortfolioEditToast('Thumbnail berhasil di-crop. Simpan perubahan untuk menerapkan.');
+        });
     };
 
     const wirePortfolioEditForm = (overlay) => {
@@ -2486,18 +3341,37 @@
         const errorBox = overlay.querySelector('[data-edit-errors]');
         const submit = form?.querySelector('[type="submit"]');
 
+        const thumbnailInput = overlay.querySelector('[data-edit-thumbnail]');
+        const aspectInput = form?.querySelector('[name="aspect_ratio"]');
+        const thumbnailLabel = overlay.querySelector('[data-edit-thumbnail-label]');
+        const thumbnailHelp = overlay.querySelector('[data-edit-thumbnail-help]');
+        const mediaKind = String(overlay.dataset.mediaKind || '');
+        const mediaRatio = Math.max(.1, Math.min(10, Number(overlay.dataset.mediaRatio) || 1.5));
+        const cropRatio = mediaKind === 'audio' ? 1 : mediaRatio;
+
         const syncPair = () => {
-            const option = pairSelect?.selectedOptions?.[0];
             const [mainId, subId] = (pairSelect?.value || ':').split(':');
             if (mainInput) mainInput.value = mainId || '';
             if (subInput) subInput.value = subId || '';
-            const slug = option?.dataset.mainSlug || '';
-            if (thumbnailField) thumbnailField.hidden = ['foto', 'gambar'].includes(slug);
-            if (musicMaker) musicMaker.hidden = !['audio', 'musik'].includes(slug);
+            const isAudio = mediaKind === 'audio';
+            const canEditThumbnail = isAudio || mediaKind === 'video';
+            if (thumbnailField) thumbnailField.hidden = !canEditThumbnail;
+            if (musicMaker) musicMaker.hidden = !isAudio;
+            if (thumbnailLabel) thumbnailLabel.textContent = isAudio
+                ? 'Upload thumbnail musik (1:1)'
+                : 'Upload thumbnail video';
+            if (thumbnailHelp) thumbnailHelp.textContent = isAudio
+                ? 'Thumbnail akan di-crop menjadi persegi 1:1.'
+                : 'Thumbnail akan mengikuti rasio asli video.';
+            if (aspectInput) aspectInput.value = String(cropRatio);
         };
 
         pairSelect?.addEventListener('change', syncPair);
         syncPair();
+
+        if (thumbnailInput) {
+            createPortfolioThumbnailCropper(overlay, thumbnailInput, cropRatio, aspectInput);
+        }
 
         overlay.querySelector('[data-create-edit-music-cover]')?.addEventListener('click', async (event) => {
             const button = event.currentTarget;
@@ -2522,6 +3396,11 @@
 
         form?.addEventListener('submit', async (event) => {
             event.preventDefault();
+            const activeCropper = overlay.querySelector('[data-edit-cropper]');
+            if (activeCropper && !activeCropper.hidden) {
+                showPortfolioEditToast('Selesaikan crop thumbnail terlebih dahulu.', 'error');
+                return;
+            }
             if (!form.reportValidity()) return;
             if (submit) {
                 submit.disabled = true;
@@ -2875,5 +3754,518 @@
         if (modal.classList.contains('open')) fitDialogToMedia();
     }, { signal: window.creativoPageController?.signal });
 })();
+
 </script>
+@endpush
+
+
+@push('styles')
+<style>
+    .creativo-edit-cropper{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--bg-raised)}
+    .creativo-edit-crop-stage{position:relative;display:block;max-width:100%;margin:0 auto;overflow:hidden;border-radius:9px;background:#08090d;touch-action:none;cursor:grab;user-select:none}
+    .creativo-edit-crop-stage:active{cursor:grabbing}
+    .creativo-edit-crop-stage img{position:absolute;max-width:none;max-height:none;object-fit:fill;user-select:none;-webkit-user-drag:none;pointer-events:none}
+    .creativo-edit-crop-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;color:var(--text-secondary);font-size:10px}
+    .creativo-edit-crop-tools label{display:flex;align-items:center;gap:8px;flex:1}
+    .creativo-edit-crop-tools input{width:100%;accent-color:var(--primary)}
+    .creativo-edit-crop-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:11px}
+    .creativo-edit-crop-actions button{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg-surface);color:var(--text-primary);font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+    .creativo-edit-crop-actions [data-edit-crop-confirm]{border-color:var(--primary);background:var(--primary);color:#fff}
+
+    /* TikTok-like Post Viewer on phones: full media, right action rail, expandable caption. */
+    @media(max-width:850px), (pointer:coarse) and (max-height:600px){
+        #postViewerModal .post-viewer-dialog{overflow:hidden}
+        #postViewerModal .post-viewer-content{height:100dvh;min-height:100dvh;overflow:hidden;overscroll-behavior:none;background:#050609}
+        #postViewerModal .post-detail-layout{position:relative;display:block!important;width:100%;height:100dvh;min-height:100dvh;overflow:hidden;background:#050609}
+        #postViewerModal .post-viewer-media-viewport{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:#050609}
+        #postViewerModal .post-detail-media-card{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;display:flex;align-items:center;justify-content:center;border:0;background:#050609}
+        #postViewerModal .post-detail-media-stage{display:grid;place-items:center;width:100%;height:100%;min-height:0;max-height:none;padding:0;overflow:hidden;background:#050609}
+        #postViewerModal .post-detail-media-stage video,
+        #postViewerModal .post-detail-media-stage img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:#050609}
+        #postViewerModal .post-detail-image-trigger{display:grid;place-items:center;width:100%;height:100%;min-height:0;max-height:none;padding:0;background:#050609}
+        #postViewerModal .post-detail-image-trigger img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+        #postViewerModal .creativo-media-player{width:100%;height:100%}
+        #postViewerModal .post-detail-audio-card{width:min(76vw,64dvh);max-width:100%;aspect-ratio:1;height:auto;padding:18px;gap:10px}
+        #postViewerModal .post-detail-audio-title{font-size:13px}
+        #postViewerModal .post-detail-info{
+            position:absolute;z-index:8;left:12px;right:68px;
+            bottom:calc(70px + env(safe-area-inset-bottom,0px));
+            display:flex;flex-direction:column;width:auto;height:auto;
+            max-height:36dvh;min-height:0;overflow:hidden;overscroll-behavior:contain;
+            padding:9px 13px 12px;border:0;border-radius:0;
+            background:linear-gradient(180deg,rgba(8,9,14,0),rgba(8,9,14,.78) 20%,rgba(8,9,14,.96) 100%);
+            box-shadow:none;backdrop-filter:none;
+            transition:height .26s cubic-bezier(.22,.68,0,1),max-height .26s cubic-bezier(.22,.68,0,1);
+            isolation:isolate;
+        }
+        #postViewerModal .post-detail-info.is-expanded{max-height:68dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+        #postViewerModal .post-detail-info.is-expanded::-webkit-scrollbar{display:none}
+        #postViewerModal .post-detail-info.is-dragging{transition:none!important;user-select:none}
+        #postViewerModal .post-viewer-caption-handle{
+            position:sticky;top:0;z-index:4;display:flex;flex:0 0 19px;align-items:center;justify-content:center;
+            width:100%;height:19px;margin:-2px 0 7px;border:0;background:transparent;
+            cursor:grab;touch-action:none;user-select:none;
+        }
+        #postViewerModal .post-viewer-caption-handle:active{cursor:grabbing}
+        #postViewerModal .post-viewer-caption-handle::before{content:"";display:block;width:38px;height:4px;border-radius:99px;background:rgba(255,255,255,.62);box-shadow:0 1px 5px #0008}
+        #postViewerModal .post-detail-creator{gap:9px;padding-bottom:10px;margin-bottom:10px}
+        #postViewerModal .post-detail-avatar{width:35px;height:35px;flex-basis:35px;font-size:13px}
+        #postViewerModal .post-detail-creator-name{font-size:11px}
+        #postViewerModal .post-detail-handle{font-size:9px}
+        #postViewerModal .post-detail-title{margin:8px 0 5px;font-size:15px;line-height:1.35}
+        #postViewerModal .post-detail-description{font-size:11px;line-height:1.55;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+        #postViewerModal .post-detail-info.is-expanded .post-detail-description{display:block;-webkit-line-clamp:unset;overflow:visible}
+        #postViewerModal .post-viewer-caption-more{order:5;display:inline-flex;align-self:flex-start;margin:5px 0 7px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.82);font:inherit;font-size:10px;font-weight:800;cursor:pointer;text-shadow:0 1px 4px #000}
+        #postViewerModal .post-detail-info.is-expanded .post-viewer-caption-more{color:rgba(255,255,255,.68)}
+        #postViewerModal .post-detail-category,
+        #postViewerModal .post-detail-time,
+        #postViewerModal .post-detail-feedback{display:none}
+        #postViewerModal .post-detail-info.is-expanded .post-detail-category,
+        #postViewerModal .post-detail-info.is-expanded .post-detail-time,
+        #postViewerModal .post-detail-info.is-expanded .post-detail-feedback{display:flex}
+        #postViewerModal .post-detail-info .post-detail-creator{order:0}
+        #postViewerModal .post-detail-info .post-detail-title{order:1;margin:8px 0 5px;font-size:15px;line-height:1.35}
+        #postViewerModal .post-detail-info .post-detail-category{order:2;margin-top:5px}
+        #postViewerModal .post-detail-info .post-detail-description{order:3}
+        #postViewerModal .post-detail-info .post-detail-time{order:5;margin-top:8px}
+        #postViewerModal .post-detail-info .post-detail-feedback{order:6}
+        #postViewerModal .post-detail-actions{display:none!important}
+        #postViewerModal .post-viewer-mobile-rail{position:absolute;z-index:10;top:50%;right:7px;bottom:auto;display:flex;flex-direction:column;align-items:center;gap:12px;width:50px;transform:translateY(-38%);color:#fff}
+        #postViewerModal .post-viewer-mobile-rail .post-detail-actions{display:block!important;margin:0;padding:0;border:0;background:transparent}
+        #postViewerModal .post-viewer-mobile-rail .post-action-bar--detail{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;width:100%;padding:0}
+        #postViewerModal .post-viewer-mobile-rail .post-action-group{display:contents}
+        #postViewerModal .post-viewer-mobile-rail .post-action-group--right{margin:0}
+        #postViewerModal .post-viewer-mobile-rail .post-action-button{display:flex;order:0;flex:0 0 43px;flex-direction:column;align-items:center;justify-content:center;width:45px;min-width:45px;min-height:43px;padding:0;color:#fff;text-shadow:0 2px 8px #000}
+        #postViewerModal .post-viewer-mobile-rail .post-action-like{order:1}
+        #postViewerModal .post-viewer-mobile-rail .post-action-recommend{order:2}
+        #postViewerModal .post-viewer-mobile-rail .post-action-save{order:3}
+        #postViewerModal .post-viewer-mobile-rail .post-action-share{order:4}
+        #postViewerModal .post-viewer-mobile-rail .post-action-icon{width:24px;height:24px;filter:drop-shadow(0 2px 4px #0008)}
+        #postViewerModal .post-viewer-mobile-rail .post-action-count{width:45px;color:#fff;font-size:10px}
+        #postViewerModal .post-viewer-mobile-rail .post-context-menu{margin:0;position:relative;order:5}
+        #postViewerModal .post-viewer-mobile-rail .post-context-menu>summary{width:42px;height:42px;border-color:rgba(255,255,255,.22);background:rgba(12,13,20,.48);color:#fff;backdrop-filter:blur(9px)}
+        #postViewerModal .post-viewer-mobile-rail .post-context-menu-popover{position:absolute;top:50%;right:calc(100% + 8px);bottom:auto;transform:translateY(-50%);min-width:180px}
+        #postViewerModal .post-viewer-context-nav{display:none!important}
+        #postViewerModal .post-viewer-landscape-fullscreen{display:grid;place-items:center;width:42px;height:42px;margin:0;border:1px solid rgba(255,255,255,.22);border-radius:50%;background:rgba(12,13,20,.5);color:#fff;backdrop-filter:blur(9px);cursor:pointer;order:6}
+        #postViewerModal .post-viewer-landscape-fullscreen svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+        #postViewerModal .post-viewer-close{z-index:20;top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;width:36px;height:36px}
+        #postViewerModal .post-viewer-mobile-rail .post-detail-actions .post-action-button:hover{background:transparent}
+        #postViewerModal .post-detail-info.is-expanded ~ .post-viewer-mobile-rail{top:38%;transform:translateY(-35%)}
+        #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen,
+        #postViewerModal .post-detail-layout.pvm-fullscreen-fallback{position:fixed!important;z-index:2147483000!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;background:#000!important}
+        #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen .post-detail-media-viewport,
+        #postViewerModal .post-detail-layout.pvm-fullscreen-fallback .post-detail-media-viewport{position:absolute;inset:0}
+        #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen .post-detail-media-card,
+        #postViewerModal .post-detail-layout.pvm-fullscreen-fallback .post-detail-media-card{position:absolute;inset:0}
+        #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen .post-detail-media-stage,
+        #postViewerModal .post-detail-layout.pvm-fullscreen-fallback .post-detail-media-stage{width:100%;height:100%;padding:0}
+        #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen .creativo-media-player,
+        #postViewerModal .post-detail-layout.pvm-fullscreen-fallback .creativo-media-player{width:100%;height:100%}
+        #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen .post-detail-media-stage video,
+        #postViewerModal .post-detail-layout.pvm-fullscreen-fallback .post-detail-media-stage video{width:100%;height:100%;object-fit:contain}
+        #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen .post-detail-info,
+        #postViewerModal .post-detail-layout.pvm-fullscreen-fallback .post-detail-info{position:absolute;z-index:20;top:0;right:0;bottom:0;left:auto;display:block;width:min(380px,84vw);max-height:none;height:100%;padding:62px 18px 24px;border:0;border-left:1px solid rgba(255,255,255,.16);border-radius:0;background:rgba(14,15,22,.94);transform:translateX(100%);transition:transform .28s ease;backdrop-filter:blur(18px)}
+        #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen.is-description-open .post-detail-info,
+        #postViewerModal .post-detail-layout.pvm-fullscreen-fallback.is-description-open .post-detail-info{transform:translateX(0)}
+        #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen .post-viewer-mobile-rail,
+        #postViewerModal .post-detail-layout.pvm-fullscreen-fallback .post-viewer-mobile-rail{display:none}
+        #postViewerModal .post-viewer-fullscreen-controls{position:absolute;z-index:30;top:50%;right:12px;display:none;flex-direction:column;gap:10px;transform:translateY(-50%)}
+        #postViewerModal .post-detail-layout.is-landscape-fullscreen .post-viewer-fullscreen-controls{display:flex}
+        #postViewerModal .post-viewer-fullscreen-controls button{display:grid;place-items:center;width:44px;height:44px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(15,16,22,.62);color:#fff;backdrop-filter:blur(10px);cursor:pointer}
+        #postViewerModal .post-viewer-fullscreen-controls svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    }
+</style>
+@endpush
+
+
+@push('scripts')
+<script>
+
+(() => {
+    const modal = document.getElementById('postViewerModal');
+    const content = document.getElementById('postViewerModalContent');
+    if (!modal || !content || content.dataset.tiktokReady === '1') return;
+    content.dataset.tiktokReady = '1';
+
+    const isMobile = () => window.matchMedia('(max-width:850px), (pointer:coarse) and (max-height:600px)').matches;
+
+    const addMarkerAndMove = (node, rail) => {
+        if (!node) return;
+        if (!node.__pvmMarker) {
+            const marker = document.createComment('post-viewer-mobile-restore');
+            node.parentNode?.insertBefore(marker, node);
+            node.__pvmMarker = marker;
+        }
+        node.dataset.pvmMoved = '1';
+        rail.appendChild(node);
+    };
+
+    const restoreMobileNodes = (layout) => {
+        const rail = layout.querySelector('.post-viewer-mobile-rail');
+        if (rail) {
+            Array.from(rail.children).forEach((node) => {
+                const marker = node.__pvmMarker;
+                if (marker?.parentNode) {
+                    marker.parentNode.insertBefore(node, marker);
+                    marker.remove();
+                } else {
+                    node.remove();
+                }
+            });
+            rail.remove();
+        }
+        layout.querySelector('.post-viewer-caption-handle')?.remove();
+        layout.querySelector('[data-pvm-caption-toggle]')?.remove();
+        const info = layout.querySelector('.post-detail-info');
+        if (info) {
+            delete info.dataset.pvmCaptionReady;
+            delete info.dataset.pvmCollapsedHeight;
+            delete info.dataset.pvmCaptionViewport;
+            info.classList.remove('is-expanded', 'is-dragging');
+            info.style.removeProperty('height');
+            info.style.removeProperty('max-height');
+            info.style.removeProperty('overflow-y');
+            info.style.removeProperty('transition');
+        }
+        layout.querySelector('.post-viewer-fullscreen-controls')?.remove();
+    };
+
+    const captionCollapsedMaxHeight = () => Math.min(340, Math.max(178, window.innerHeight * 0.36));
+    const captionExpandedMaxHeight = () => Math.min(680, Math.max(260, window.innerHeight * 0.68));
+
+    const setCaptionExpanded = (info, expanded, options = {}) => {
+        if (!info) return;
+        const handle = info.querySelector('[data-pvm-caption-handle]');
+        const more = info.querySelector('[data-pvm-caption-toggle]');
+        const collapsedMax = captionCollapsedMaxHeight();
+        const expandedMax = captionExpandedMaxHeight();
+
+        info.classList.toggle('is-expanded', Boolean(expanded));
+        handle?.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        more?.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        if (more) more.textContent = expanded ? 'sedikit' : 'lebih banyak';
+
+        info.style.transition = options.animate === false ? 'none' : '';
+        info.style.maxHeight = `${expanded ? expandedMax : collapsedMax}px`;
+        info.style.height = 'auto';
+        info.style.overflowY = expanded ? 'auto' : 'hidden';
+
+        const naturalHeight = info.scrollHeight;
+        const targetHeight = expanded
+            ? Math.min(expandedMax, Math.max(naturalHeight, 150))
+            : Math.min(collapsedMax, Math.max(naturalHeight, 116));
+
+        if (!expanded) {
+            info.dataset.pvmCollapsedHeight = String(targetHeight);
+        }
+        info.style.height = `${targetHeight}px`;
+        if (expanded && naturalHeight > expandedMax + 1) {
+            info.style.overflowY = 'auto';
+        } else {
+            info.style.overflowY = expanded ? 'auto' : 'hidden';
+        }
+        info.scrollTop = 0;
+
+        if (options.animate === false) {
+            requestAnimationFrame(() => info.style.removeProperty('transition'));
+        }
+    };
+
+    const initializeCaptionSheet = (info) => {
+        if (!info) return;
+        if (info.dataset.pvmCaptionReady === '1') {
+            const currentViewport = String(window.innerHeight);
+            if (info.dataset.pvmCaptionViewport !== currentViewport && !info.classList.contains('is-dragging')) {
+                info.dataset.pvmCaptionViewport = currentViewport;
+                setCaptionExpanded(info, info.classList.contains('is-expanded'), { animate: false });
+            }
+            return;
+        }
+        info.dataset.pvmCaptionReady = '1';
+        info.dataset.pvmCaptionViewport = String(window.innerHeight);
+
+        let handle = info.querySelector('[data-pvm-caption-handle]');
+        if (!handle) {
+            handle = document.createElement('button');
+            handle.type = 'button';
+            handle.className = 'post-viewer-caption-handle';
+            handle.dataset.pvmCaptionHandle = '1';
+            handle.setAttribute('aria-label', 'Tarik untuk memperluas atau menutup caption');
+            handle.setAttribute('aria-expanded', 'false');
+            info.insertBefore(handle, info.firstChild);
+        }
+
+        const description = info.querySelector('.post-detail-description');
+        if (description && description.textContent.trim().length > 90
+            && !info.querySelector('[data-pvm-caption-toggle]')) {
+            const more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'post-viewer-caption-more';
+            more.dataset.pvmCaptionToggle = '1';
+            more.textContent = 'lebih banyak';
+            description.insertAdjacentElement('afterend', more);
+            more.addEventListener('click', () => {
+                setCaptionExpanded(info, !info.classList.contains('is-expanded'));
+            });
+        }
+
+        let gesture = null;
+        let dragged = false;
+
+        handle.addEventListener('pointerdown', (event) => {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            const rect = info.getBoundingClientRect();
+            gesture = {
+                id: event.pointerId,
+                startY: event.clientY,
+                startHeight: rect.height,
+                currentHeight: rect.height,
+                startExpanded: info.classList.contains('is-expanded'),
+                collapsed: Number(info.dataset.pvmCollapsedHeight) || rect.height,
+                maximum: captionExpandedMaxHeight(),
+                moved: false
+            };
+            info.classList.add('is-dragging');
+            info.style.transition = 'none';
+            info.style.maxHeight = `${gesture.maximum}px`;
+            info.style.overflowY = 'hidden';
+            try { handle.setPointerCapture(event.pointerId); } catch (_) {}
+        });
+
+        handle.addEventListener('pointermove', (event) => {
+            if (!gesture || event.pointerId !== gesture.id) return;
+            const delta = event.clientY - gesture.startY;
+            if (Math.abs(delta) > 3) {
+                gesture.moved = true;
+                dragged = true;
+                if (event.cancelable) event.preventDefault();
+                const nextHeight = Math.max(
+                    gesture.collapsed,
+                    Math.min(gesture.maximum, gesture.startHeight - delta)
+                );
+                gesture.currentHeight = nextHeight;
+                info.style.height = `${nextHeight}px`;
+            }
+        });
+
+        const finishGesture = (event) => {
+            if (!gesture || (event && event.pointerId !== gesture.id)) return;
+            const current = gesture;
+            gesture = null;
+            info.classList.remove('is-dragging');
+
+            if (current.moved) {
+                const threshold = current.collapsed + (current.maximum - current.collapsed) * 0.34;
+                const expand = current.currentHeight > threshold;
+                setCaptionExpanded(info, expand);
+                window.setTimeout(() => { dragged = false; }, 80);
+            } else {
+                window.setTimeout(() => { dragged = false; }, 0);
+            }
+        };
+
+        handle.addEventListener('pointerup', finishGesture);
+        handle.addEventListener('pointercancel', finishGesture);
+        handle.addEventListener('click', (event) => {
+            if (dragged) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+            setCaptionExpanded(info, !info.classList.contains('is-expanded'));
+        });
+
+        requestAnimationFrame(() => {
+            if (!info.isConnected) return;
+            setCaptionExpanded(info, false, { animate: false });
+        });
+    };
+
+    const toggleFullscreenDescription = (layout, open) => {
+        layout.classList.toggle('is-description-open', Boolean(open));
+        const drawer = layout.querySelector('.post-detail-info');
+        if (drawer) drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+    };
+
+    const exitLandscapeFullscreen = async (layout) => {
+        if (document.fullscreenElement === layout && document.exitFullscreen) {
+            try { await document.exitFullscreen(); } catch (_) {}
+        } else {
+            layout.classList.remove('pvm-fullscreen-fallback','is-landscape-fullscreen','is-description-open');
+            document.body.classList.remove('pvm-lock-landscape');
+        }
+        try { screen.orientation?.unlock?.(); } catch (_) {}
+    };
+
+    const enterLandscapeFullscreen = async (layout) => {
+        if (!layout) return;
+        try {
+            if (layout.requestFullscreen) {
+                await layout.requestFullscreen({ navigationUI:'hide' });
+            } else {
+                layout.classList.add('pvm-fullscreen-fallback','is-landscape-fullscreen');
+                document.body.classList.add('pvm-lock-landscape');
+            }
+            try { await screen.orientation?.lock?.('landscape'); } catch (_) {}
+            layout.classList.add('is-landscape-fullscreen');
+            layout.querySelector('.post-detail-info')?.setAttribute('aria-hidden','true');
+        } catch (error) {
+            layout.classList.add('pvm-fullscreen-fallback','is-landscape-fullscreen');
+            document.body.classList.add('pvm-lock-landscape');
+            layout.querySelector('.post-detail-info')?.setAttribute('aria-hidden','true');
+            try { await screen.orientation?.lock?.('landscape'); } catch (_) {}
+        }
+    };
+
+    const enhanceLayout = (layout) => {
+        if (!layout) return;
+        if (!isMobile() && !layout.classList.contains('is-landscape-fullscreen') && !layout.classList.contains('pvm-fullscreen-fallback')) {
+            restoreMobileNodes(layout);
+            layout.classList.remove('is-tiktok-mobile');
+            return;
+        }
+
+        layout.classList.add('is-tiktok-mobile');
+
+        let rail = layout.querySelector('.post-viewer-mobile-rail');
+        if (!rail) {
+            rail = document.createElement('div');
+            rail.className = 'post-viewer-mobile-rail';
+            rail.setAttribute('aria-label','Aksi postingan');
+            layout.appendChild(rail);
+        }
+
+        // Discard controls belonging to the previous post after an AJAX media transition.
+        rail.querySelectorAll('[data-pvm-moved="1"]').forEach((node) => {
+            if (!node.__pvmMarker?.isConnected) node.remove();
+        });
+
+        const info = layout.querySelector(':scope > .post-detail-info');
+        if (!info) return;
+
+        initializeCaptionSheet(info);
+
+        const actionWrap = info.querySelector(':scope > .post-detail-actions');
+        const contextMenu = info.querySelector('.post-detail-creator > .post-context-menu');
+        if (actionWrap) addMarkerAndMove(actionWrap, rail);
+        if (contextMenu) addMarkerAndMove(contextMenu, rail);
+
+        const kind = layout.dataset.mediaKind || '';
+        const ratio = Math.max(.1, Number(layout.dataset.mediaRatio) || 1.5);
+        const activeCard = layout.querySelector('.post-detail-media-card.is-active') || layout.querySelector('.post-detail-media-card');
+        const video = activeCard?.querySelector('video');
+        let fullscreenButton = rail.querySelector('[data-pvm-fullscreen]');
+        if (kind === 'video' && video && ratio > 1) {
+            if (!fullscreenButton) {
+                fullscreenButton = document.createElement('button');
+                fullscreenButton.type = 'button';
+                fullscreenButton.className = 'post-viewer-landscape-fullscreen';
+                fullscreenButton.dataset.pvmFullscreen = '1';
+                fullscreenButton.setAttribute('aria-label','Putar video layar penuh');
+                fullscreenButton.title = 'Layar penuh';
+                fullscreenButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg>';
+                rail.appendChild(fullscreenButton);
+            }
+        } else {
+            fullscreenButton?.remove();
+        }
+    };
+
+    const apply = () => {
+        if (!modal.classList.contains('open')) return;
+        content.querySelectorAll('[data-post-detail-layout]').forEach((layout) => enhanceLayout(layout));
+    };
+
+    window.creativoPostViewerMobileApply = apply;
+
+    const observer = new MutationObserver(() => requestAnimationFrame(apply));
+    observer.observe(content, { childList:true, subtree:true });
+    const resizeObserver = new ResizeObserver(() => apply());
+    resizeObserver.observe(modal);
+    window.addEventListener('resize', apply, { passive:true });
+
+    content.addEventListener('click', async (event) => {
+        const layout = event.target.closest('[data-post-detail-layout]');
+        if (!layout) return;
+
+        if (event.target.closest('[data-pvm-fullscreen]')) {
+            event.preventDefault();
+            await enterLandscapeFullscreen(layout);
+
+            if (!layout.querySelector('.post-viewer-fullscreen-controls')) {
+                const controls = document.createElement('div');
+                controls.className = 'post-viewer-fullscreen-controls';
+                controls.innerHTML = `
+                    <button type="button" data-pvm-fs-description aria-label="Buka deskripsi" title="Deskripsi">
+                        <svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h8"/></svg>
+                    </button>
+                    <button type="button" data-pvm-fs-exit aria-label="Keluar layar penuh" title="Keluar layar penuh">
+                        <svg viewBox="0 0 24 24"><path d="m8 8-5-5m0 5V3h5m8 0h5v5m0-5-5 5M3 16v5h5m-5 0 5-5m8 5h5v-5m0 5-5-5"/></svg>
+                    </button>`;
+                layout.appendChild(controls);
+            }
+            return;
+        }
+
+        if (event.target.closest('[data-pvm-fs-description]')) {
+            toggleFullscreenDescription(layout, !layout.classList.contains('is-description-open'));
+            return;
+        }
+        if (event.target.closest('[data-pvm-fs-exit]')) {
+            await exitLandscapeFullscreen(layout);
+            return;
+        }
+        if (event.target.closest('.post-viewer-caption-handle')) {
+            // The handle click is handled by its own listener.
+        }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+        const layout = content.querySelector('[data-post-detail-layout].is-landscape-fullscreen');
+        if (!layout) return;
+        if (document.fullscreenElement !== layout) {
+            layout.classList.remove('is-landscape-fullscreen','is-description-open','pvm-fullscreen-fallback');
+            document.body.classList.remove('pvm-lock-landscape');
+            layout.querySelector('.post-detail-info')?.setAttribute('aria-hidden','false');
+            try { screen.orientation?.unlock?.(); } catch (_) {}
+        }
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            const layout = content.querySelector('[data-post-detail-layout].pvm-fullscreen-fallback');
+            if (layout) exitLandscapeFullscreen(layout);
+        }
+    });
+
+    const styleBody = document.createElement('style');
+    styleBody.textContent = 'body.pvm-lock-landscape{overflow:hidden!important}';
+    document.head.appendChild(styleBody);
+
+    apply();
+})();
+
+</script>
+@endpush
+
+
+
+@push('styles')
+<style>
+@media (orientation:landscape) and (max-height:600px), (pointer:coarse) and (max-height:600px){
+    #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen,
+    #postViewerModal .post-detail-layout.pvm-fullscreen-fallback{position:fixed!important;z-index:2147483000!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;display:block!important;background:#000!important}
+    #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen .post-detail-media-viewport,
+    #postViewerModal .post-detail-layout.pvm-fullscreen-fallback .post-detail-media-viewport{position:absolute;inset:0;width:100%;height:100%}
+    #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen .post-detail-media-card,
+    #postViewerModal .post-detail-layout.pvm-fullscreen-fallback .post-detail-media-card{position:absolute;inset:0;width:100%;height:100%}
+    #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen .post-detail-info,
+    #postViewerModal .post-detail-layout.pvm-fullscreen-fallback .post-detail-info{position:absolute;top:0;right:0;bottom:0;left:auto;display:block;width:min(380px,84vw);height:100%;max-height:none;transform:translateX(100%)}
+    #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen.is-description-open .post-detail-info,
+    #postViewerModal .post-detail-layout.pvm-fullscreen-fallback.is-description-open .post-detail-info{transform:translateX(0)}
+    #postViewerModal .post-detail-layout.is-landscape-fullscreen:fullscreen .post-viewer-mobile-rail,
+    #postViewerModal .post-detail-layout.pvm-fullscreen-fallback .post-viewer-mobile-rail{display:none}
+    #postViewerModal .post-viewer-fullscreen-controls{position:absolute;z-index:30;top:50%;right:12px;display:flex;flex-direction:column;gap:10px;transform:translateY(-50%)}
+}
+</style>
 @endpush
