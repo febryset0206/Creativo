@@ -127,7 +127,7 @@
     $selectedDoTagIds = array_map('strval', (array) request()->query('do_tags', []));
     $selectedWontDoTagIds = array_map('strval', (array) request()->query('exclude_wont_do', []));
     $workStatusLabels = [
-        'free' => 'Free',
+        'free' => 'Tidak Mengerjakan',
         'sedang_mengerjakan' => 'Sedang Mengerjakan',
         'antrian_penuh' => 'Antrian Penuh',
         'hiatus' => 'Hiatus',

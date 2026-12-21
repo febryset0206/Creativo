@@ -171,7 +171,7 @@
     $bannerUrl = $assetUrl($profile->banner_url);
 
     $workStatusLabels = [
-        'free' => 'Free',
+        'free' => 'Tidak mengerjakan',
         'sedang_mengerjakan' => 'Sedang Mengerjakan',
         'antrian_penuh' => 'Antrian Penuh',
         'hiatus' => 'Hiatus',

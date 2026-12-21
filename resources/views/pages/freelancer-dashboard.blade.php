@@ -314,7 +314,7 @@
         : $portfolioUploadRules['gambar'];
 
     $workStatusLabels = [
-        'free' => 'Free',
+        'free' => 'Tidak Mengerjakan',
         'sedang_mengerjakan' => 'Sedang Mengerjakan',
         'antrian_penuh' => 'Antrian Penuh',
         'hiatus' => 'Hiatus',

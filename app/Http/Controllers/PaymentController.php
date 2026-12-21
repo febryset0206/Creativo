@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CommissionPayment;
 use App\Models\CommissionRequest;
+use App\Notifications\CreativoNotification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -123,6 +124,10 @@ class PaymentController extends Controller
                 'payment_status' => $nextStatus,
                 'payment_paid_at' => $paidAt,
             ]);
+
+            if ($instant) {
+                $this->notifyPaid($order);
+            }
         }, 3);
 
         if ($instant) {
@@ -214,6 +219,14 @@ class PaymentController extends Controller
                 'payment_status' => 'paid_held',
                 'payment_paid_at' => $paidAt,
             ]);
+
+            $this->notifyPaid($order);
         }, 3);
+    }
+
+    private function notifyPaid(CommissionRequest $order): void
+    {
+        CreativoNotification::order($order, 'freelancer', 'Permintaan baru siap ditinjau', 'Klien sudah membayar (dana tertahan, bagianmu Rp' . number_format($order->freelancer_net_idr, 0, ',', '.') . '). Terima atau tolak di Komisi Masuk.');
+        CreativoNotification::order($order, 'client', 'Pembayaran berhasil', 'Dana ditahan sampai kamu menerima hasil final. Menunggu freelancer merespons.');
     }
 }

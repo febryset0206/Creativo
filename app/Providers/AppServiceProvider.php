@@ -24,6 +24,11 @@ class AppServiceProvider extends ServiceProvider
                     ->get();
 
                 $view->with('mainCategories', $categories);
+                // Dipakai titik merah di ikon lonceng pada header layout.
+                $view->with(
+                    'unreadNotifications',
+                    auth()->check() ? auth()->user()->unreadNotifications()->count() : 0
+                );
             }
         );
 

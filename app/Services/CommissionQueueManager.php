@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CommissionRequest;
 use App\Models\CommissionSetting;
 use App\Models\FreelancerProfile;
+use App\Notifications\CreativoNotification;
 use Illuminate\Support\Facades\DB;
 
 class CommissionQueueManager
@@ -58,6 +59,8 @@ class CommissionQueueManager
                     'work_started_at' => now(),
                     'cancellation_return_status' => null,
                 ]);
+
+                CreativoNotification::order($next, 'client', 'Pengerjaan dimulai', 'Freelancer mulai mengerjakan pesananmu.');
 
                 $workingCount++;
                 $promoted++;

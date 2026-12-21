@@ -10,6 +10,7 @@ use App\Models\FreelancerPortfolioItem;
 use App\Models\FreelancerProfile;
 use App\Models\PricingPackage;
 use App\Models\User;
+use App\Notifications\CreativoNotification;
 use App\Services\CommissionQueueManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -352,6 +353,8 @@ class CommissionRequestController extends Controller
                     'freelancer_response' => $response ?: null,
                 ]);
 
+                CreativoNotification::order($order, 'client', 'Permintaan diterima', 'Freelancer menerima permintaanmu dan memasukkannya ke antrean pengerjaan.');
+
                 $queue->promoteAvailableSlots((int) $profile->id);
                 return;
             }
@@ -366,6 +369,8 @@ class CommissionRequestController extends Controller
                 'payment_voided_at' => $nextPaymentStatus === 'voided' ? $now : null,
             ]);
             $this->syncPaymentStatus($order, $nextPaymentStatus, $now);
+
+            CreativoNotification::order($order, 'client', 'Permintaan ditolak', 'Freelancer menolak permintaanmu.' . ($nextPaymentStatus === 'refunded' ? ' Dana simulasi dikembalikan.' : ''));
         }, 3);
 
         return back()->with('success', $validated['status'] === 'accepted'
@@ -408,6 +413,7 @@ class CommissionRequestController extends Controller
 
             if ($order->status === 'pending') {
                 $this->markCancelled($order);
+                CreativoNotification::order($order, 'freelancer', 'Permintaan dibatalkan', 'Klien membatalkan permintaan ini sebelum kamu merespons.');
             } else {
                 $order->update([
                     'cancellation_return_status' => $order->status,
@@ -415,6 +421,7 @@ class CommissionRequestController extends Controller
                     'cancellation_reason' => trim((string) ($validated['reason'] ?? '')) ?: 'Klien meminta pembatalan.',
                     'status' => 'cancellation_requested',
                 ]);
+                CreativoNotification::order($order, 'freelancer', 'Klien meminta pembatalan', 'Setujui atau tolak pembatalan di Komisi Masuk.');
             }
 
             $queue->promoteAvailableSlots((int) $order->freelancer_id);
@@ -446,6 +453,7 @@ class CommissionRequestController extends Controller
 
             if ($validated['decision'] === 'approve') {
                 $this->markCancelled($order);
+                CreativoNotification::order($order, 'client', 'Pembatalan disetujui', 'Pesanan dibatalkan dan status dana simulasi diperbarui.');
             } else {
                 $returnStatus = $order->cancellation_return_status ?: 'accepted_waiting_slot';
                 $order->update([
@@ -453,6 +461,7 @@ class CommissionRequestController extends Controller
                     'cancellation_return_status' => null,
                     'freelancer_response' => trim((string) ($validated['freelancer_response'] ?? '')) ?: $order->freelancer_response,
                 ]);
+                CreativoNotification::order($order, 'client', 'Pembatalan ditolak', 'Freelancer menolak pembatalan. Pesanan dilanjutkan.');
             }
 
             $queue->promoteAvailableSlots((int) $profile->id);
@@ -576,6 +585,13 @@ class CommissionRequestController extends Controller
                     'status' => $kind === 'sample' ? 'sample_submitted' : 'final_submitted',
                     'final_submitted_at' => $kind === 'final' ? now() : $order->final_submitted_at,
                 ]);
+
+                CreativoNotification::order(
+                    $order,
+                    'client',
+                    $kind === 'sample' ? 'Sample baru dikirim' : 'Hasil final dikirim',
+                    $kind === 'sample' ? 'Tinjau sample, lalu terima atau minta revisi.' : 'Tinjau hasil final dan terima agar pesanan selesai.'
+                );
             }, 3);
         } catch (\Throwable $exception) {
             Storage::disk('local')->delete($path);
@@ -633,6 +649,7 @@ class CommissionRequestController extends Controller
                     'status' => 'revision_requested',
                     'revision_count' => (int) $order->revision_count + 1,
                 ]);
+                CreativoNotification::order($order, 'freelancer', 'Klien meminta revisi', 'Kirim sample revisi dari Komisi Masuk.');
             } else {
                 $sample->update([
                     'review_status' => 'accepted',
@@ -645,6 +662,7 @@ class CommissionRequestController extends Controller
                     'status' => 'awaiting_final',
                     'sample_accepted_at' => now(),
                 ]);
+                CreativoNotification::order($order, 'freelancer', 'Sample diterima', 'Lanjutkan dengan mengirim hasil final.');
             }
         }, 3);
 
@@ -705,6 +723,13 @@ class CommissionRequestController extends Controller
                 'status' => 'released',
                 'released_at' => $releasedAt,
             ]);
+
+            CreativoNotification::send(
+                $order->freelancerProfile?->user,
+                'Pesanan selesai, saldo masuk wallet',
+                '"' . $order->package_title . '" · Rp' . number_format($order->freelancer_net_idr, 0, ',', '.') . ' dilepas ke wallet kamu (simulasi).',
+                route('freelancer.earnings', [], false)
+            );
 
             $queue->promoteAvailableSlots((int) $order->freelancer_id);
         }, 3);

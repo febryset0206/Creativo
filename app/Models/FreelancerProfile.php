@@ -120,6 +120,28 @@ class FreelancerProfile extends Model
         );
     }
 
+    // Semua jalur penarikan (payoutAccount() di atas tetap dipakai dashboard).
+    public function payoutAccounts(): HasMany
+    {
+        return $this->hasMany(PayoutAccount::class, 'freelancer_id')->oldest('id');
+    }
+
+    public function withdrawals(): HasMany
+    {
+        return $this->hasMany(Withdrawal::class, 'freelancer_id')->latest('id');
+    }
+
+    // Saldo wallet = pendapatan yang sudah dilepas dikurangi total penarikan.
+    public function walletBalance(): int
+    {
+        $released = (int) CommissionPayment::query()
+            ->where('freelancer_id', $this->id)
+            ->where('status', 'released')
+            ->sum('freelancer_net_idr');
+
+        return $released - (int) $this->withdrawals()->reorder()->sum('amount_idr');
+    }
+
     // =====================================
     // COMMISSION SETTINGS
     // =====================================

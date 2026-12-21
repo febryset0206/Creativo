@@ -64,7 +64,7 @@
                         name="name"
                         type="text"
                         value="{{ old('name') }}"
-                        placeholder="Contoh: Febry Setya"
+                        placeholder="Contoh: Sparkle"
                         maxlength="80"
                         autocomplete="name"
                         required
@@ -82,7 +82,7 @@
                         name="handle"
                         type="text"
                         value="{{ old('handle') }}"
-                        placeholder="febry_art (opsional)"
+                        placeholder="art (opsional)"
                         maxlength="40"
                         autocomplete="username"
                     >

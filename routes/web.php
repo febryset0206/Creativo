@@ -8,9 +8,11 @@ use App\Http\Controllers\FreelancerProfileInteractionController;
 use App\Http\Controllers\FreelancerProfilePreviewController;
 use App\Http\Controllers\FreelancerPublicProfileController;
 use App\Http\Controllers\FreelancerUpgradeController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\SocialFeedController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\WalletController;
 use Illuminate\Support\Facades\Route;
 
 // HALAMAN UTAMA
@@ -127,8 +129,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/chat', [PageController::class, 'chat'])
         ->name('chat');
 
-    Route::get('/notifikasi', [PageController::class, 'notifications'])
+    Route::get('/notifikasi', [NotificationController::class, 'index'])
         ->name('notifications');
+
+    Route::post('/notifikasi/baca-semua', [NotificationController::class, 'readAll'])
+        ->name('notifications.read-all');
+
+    Route::get('/notifikasi/{id}/buka', [NotificationController::class, 'open'])
+        ->whereUuid('id')
+        ->name('notifications.open');
 
     Route::get('/akun', [PageController::class, 'account'])
         ->name('account');
@@ -221,6 +230,19 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber('message')
                 ->middleware('throttle:30,1')
                 ->name('messages.destroy');
+
+            // SEMBUNYIKAN PESAN UNTUK DIRI SENDIRI
+            Route::delete('/conversations/{conversation}/messages/{message}/hide', [ChatController::class, 'hideMessage'])
+                ->whereNumber('conversation')
+                ->whereNumber('message')
+                ->name('messages.hide');
+
+            // LAPORKAN PESAN INDIVIDUAL
+            Route::post('/conversations/{conversation}/messages/{message}/report', [ChatController::class, 'reportMessage'])
+                ->whereNumber('conversation')
+                ->whereNumber('message')
+                ->middleware('throttle:5,1')
+                ->name('messages.report');
 
             // PREVIEW / DOWNLOAD ATTACHMENT
             Route::get('/conversations/{conversation}/messages/{message}/attachment', [ChatController::class, 'attachment'])
@@ -369,7 +391,16 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber('commissionRequest')
                 ->name('commissions.portfolio.release');
 
-            Route::get('/pendapatan', [PageController::class, 'earnings'])
+            // WALLET: saldo, riwayat pendapatan, dan penarikan dummy
+            Route::get('/pendapatan', [WalletController::class, 'index'])
                 ->name('earnings');
+
+            Route::post('/pendapatan/tarik', [WalletController::class, 'withdraw'])
+                ->middleware('throttle:10,1')
+                ->name('wallet.withdraw');
+
+            Route::delete('/pendapatan/jalur/{account}', [WalletController::class, 'destroyAccount'])
+                ->whereNumber('account')
+                ->name('wallet.accounts.destroy');
         });
 });
